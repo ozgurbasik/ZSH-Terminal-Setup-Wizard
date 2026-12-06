@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import List, Literal, Optional, Tuple
 
 
@@ -92,3 +92,4 @@ class ParsedZshrc:
     aliases: List[Alias]
     env_vars: List[EnvVar]
     other: List[OtherRegion]
+    art_lines: List[int] = field(default_factory=list)  # lines sourcing the wizard's startup-art script

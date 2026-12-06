@@ -57,15 +57,19 @@ computer.
   plugins ranked by GitHub stars; read a "how it works" guide and the README for
   each; install community plugins with one confirmed `git clone`; create your
   own plugins in `~/.zsh-wizard/plugins/my`.
+- **Startup art** — greet new terminals with a GIF, picture or text banner.
+  Drag files in, paste a link, search Giphy, or make a banner from any text in
+  27 fonts. Live preview, "when it plays" rules (not in editors or over SSH),
+  and a "Get art" guide that links good GIF, pixel-art and ASCII-art sites and
+  tells you which folder to save each kind in. An existing `chafa` line in your
+  `.zshrc` can be imported and replaced.
 - **Light and dark mode** — follows your system setting, with a switch in the
   sidebar; smooth, subtle animations that respect "reduce motion".
-- **Your existing setup at a glance** — detected prompt theme (oh-my-posh or
-  `ZSH_THEME`) and startup-art lines, plus the folders to save your own art in.
+- **Your prompt at a glance** — the detected prompt theme (oh-my-posh or
+  `ZSH_THEME`).
 
 **On the roadmap** (in this order)
 
-- Startup art: pick and preview GIFs, images or text-art banners, with a
-  "Get art" guide to good sites and where to save what you download
 - Visual oh-my-posh prompt theme editor with live preview
 - Setup checklist: detect and install zsh, oh-my-zsh, oh-my-posh, Nerd Fonts and
   tools (Homebrew / apt), with every command shown before it runs
@@ -152,9 +156,10 @@ wizard/
   zshrc/        .zshrc engine: scanner, parser, editor, masking, locate
   storage.py    backups, secrets file, safe save
   plugins/      plugin inventory, catalog, community list, install
+  art/          startup art library, settings, text banners, Giphy
   server/       FastAPI app and JSON API
 web/            browser UI (Vue 3, vendored — no build step)
-assets/         config template, bundled themes, plugin catalog
+assets/         config template, startup script, themes, plugin and art catalogs
 tests/          pytest suite and .zshrc fixtures
 ```
 

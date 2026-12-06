@@ -1,3 +1,4 @@
 fastapi>=0.100
 uvicorn>=0.23
 certifi>=2023.7.22
+pyfiglet>=1.0

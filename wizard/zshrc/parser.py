@@ -23,6 +23,9 @@ from wizard.zshrc.model import (
 )
 from wizard.zshrc.scanner import scan
 
+ART_LINE = '[ -f "$HOME/.zsh-wizard/scripts/startup-art.zsh" ] && source "$HOME/.zsh-wizard/scripts/startup-art.zsh"'
+# A line that shows startup art with a tool the wizard knows (left as is unless replaced).
+ART_CMD_RE = re.compile(r"^\s*(?:chafa|imgcat|catimg|viu|timg|neofetch|fastfetch|figlet|toilet|jp2a|kitty\s+\+kitten\s+icat)\b|\|\s*lolcat\b|^\s*cat\s+\S+\.(?:txt|ans|asc)\s*$")
 _PLUGINS_OPEN_RE = re.compile(r"^plugins=\(")
 _PLUGIN_NAME_RE = re.compile(r"^[\w.@+-]+$")
 _THEME_RE = re.compile(r"""^ZSH_THEME=(?:"([^"\\$`]*)"|'([^']*)'|([\w./-]+))\s*$""")
@@ -200,6 +203,7 @@ def parse(data: bytes) -> ParsedZshrc:
     aliases: List[Alias] = []
     env_vars: List[EnvVar] = []
     understood = set()
+    art_lines: List[int] = []
 
     i = 0
     while i < len(lines):
@@ -208,6 +212,12 @@ def parse(data: bytes) -> ParsedZshrc:
             i += 1
             continue
         text = ln.text
+
+        if text.strip() == ART_LINE:
+            art_lines.append(ln.index)
+            understood.add(ln.index)
+            i += 1
+            continue
 
         if _PLUGINS_OPEN_RE.match(text):
             res = _parse_plugins(lines, i)
@@ -287,7 +297,7 @@ def parse(data: bytes) -> ParsedZshrc:
     # Earlier duplicate uncommented theme/omp lines were marked understood; only
     # the last one is represented, so release the others back to "other".
     for ln in lines:
-        if ln.index in understood and ln.index not in _represented(plugins, theme, omp, path_entries, aliases, env_vars):
+        if ln.index in understood and ln.index not in _represented(plugins, theme, omp, path_entries, aliases, env_vars) | set(art_lines):
             understood.discard(ln.index)
 
     other: List[OtherRegion] = []
@@ -314,7 +324,7 @@ def parse(data: bytes) -> ParsedZshrc:
             cur.append(ln)
     flush()
 
-    return ParsedZshrc(scanned, plugins, theme, omp, path_entries, aliases, env_vars, other)
+    return ParsedZshrc(scanned, plugins, theme, omp, path_entries, aliases, env_vars, other, art_lines)
 
 
 def _represented(plugins, theme, omp, path_entries, aliases, env_vars):

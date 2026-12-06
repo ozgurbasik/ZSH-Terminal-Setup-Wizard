@@ -117,10 +117,12 @@ def test_theme_screen_shows_omp_config(server, tmp_path):
     assert "commented out" in out  # ZSH_THEME is commented in the fixture
 
 
-def test_art_screen_shows_folders_and_detected_line(server, tmp_path):
+def test_art_screen_renders_library_and_detected_line(server, tmp_path):
     out = dom(server, tmp_path, "art")
-    assert "~/.zsh-wizard/art/gifs/" in out
+    assert "Drop files here" in out and "Search Giphy" in out
+    assert "/art/gifs" in out
     assert "chafa --duration=3" in out
+    assert "Show startup art" in out
 
 
 def test_sidebar_has_sections_and_appearance_switch(server, tmp_path):
