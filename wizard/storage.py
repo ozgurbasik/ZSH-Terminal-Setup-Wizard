@@ -117,7 +117,13 @@ def restore_backup(paths: WizardPaths, backup_id: str, target: Path) -> Optional
     if not backup_id or "/" in backup_id or "\\" in backup_id or ".." in backup_id:
         raise ValueError(f"invalid backup id: {backup_id!r}")
     src = paths.backups / backup_id
-    if not src.is_file():
+    # Exact-name match: on case-insensitive filesystems a case variant would
+    # open the same file while dodging the secrets-backup check below.
+    try:
+        known = os.listdir(paths.backups)
+    except FileNotFoundError:
+        known = []
+    if backup_id not in known or not src.is_file():
         raise FileNotFoundError(f"no such backup: {backup_id}")
     if is_secrets_backup(backup_id) and Path(os.path.realpath(target)) != Path(
         os.path.realpath(paths.secrets_file)

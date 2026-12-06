@@ -339,3 +339,20 @@ def test_apply_success_backs_up_secrets_file(tmp_path):
     rr = post(c, f"/api/backups/{backups[0].name}/restore")
     assert rr.status_code == 422 and "secrets file" in rr.json()["detail"]
     assert (tmp_path / ".zshrc").read_bytes() == zbefore
+
+
+def test_apply_rollback_secrets_failure_is_json_500(tmp_path, monkeypatch):
+    import wizard.server.api as api_mod
+
+    def broken_restore(paths, snapshot):
+        raise OSError(13, "Permission denied")
+
+    before = SECRETS_HEAD + 'export OLD_KEY="sk-oldoldold5555"\n'
+    c, wp = _with_secrets(tmp_path, check=lambda p: (False, "boom"), secrets_text=before)
+    monkeypatch.setattr(api_mod, "restore_secrets", broken_restore)
+    r = post(c, "/api/apply", {"base_hash": state(c)["base_hash"], "changes": [
+        {"op": "env.set", "name": "NEW_KEY", "value": "sk-newnewnew6666"}, ADD_ALIAS]})
+    assert r.status_code == 500
+    d = r.json()["detail"]
+    assert "secrets" in d and "backups" in d
+    assert "sk-newnewnew6666" not in r.text
