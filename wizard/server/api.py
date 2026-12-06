@@ -18,6 +18,9 @@ from wizard.art import library as art_lib
 from wizard.art import settings as art_settings
 from wizard.art import textart
 from wizard.paths import WizardPaths
+from wizard.setup import checklist as setup_checklist
+from wizard.setup import platform as setup_platform
+from wizard.setup import runner as setup_runner
 from wizard.theme import fonts as theme_fonts
 from wizard.theme import library as theme_lib
 from wizard.theme import render as theme_render
@@ -81,6 +84,9 @@ def build_router(
     fetch: Callable = None,
     git: Callable = None,
     which: Callable = shutil.which,
+    setup_exec: Optional[Callable] = None,
+    platform: Optional[Any] = None,
+    user_shell: Optional[str] = None,
 ) -> APIRouter:
     if fetch is None:
         from wizard.plugins.net import fetch
@@ -747,5 +753,102 @@ def build_router(
         theme_lib.backup(paths, f)
         f.unlink()
         return {"themes": theme_lib.listing(paths, repo_root, official)}
+
+    # --- setup checklist -------------------------------------------------------------
+
+    setup_exec = setup_exec or setup_runner.default_exec
+    plat = platform or setup_platform.detect(env, home)
+    tools_catalog = setup_checklist.load_catalog(repo_root)
+    jobs: Dict[str, setup_runner.Job] = {}
+
+    def which_on_path(name: str) -> Optional[str]:
+        if which is shutil.which:
+            return shutil.which(name, path=os.pathsep.join(plat.search_path))
+        return which(name)
+
+    def checklist() -> setup_checklist.Checklist:
+        return setup_checklist.Checklist(tools_catalog, plat, paths, home, lambda: inventory()[0].omz,
+                                         user_shell=user_shell, which=which_on_path)
+
+    def running_job() -> Optional[setup_runner.Job]:
+        return next((j for j in jobs.values() if not j.done), None)
+
+    def install_plugin_step(step, log) -> None:
+        inv, _ = inventory()  # re-read: oh-my-zsh may have been installed earlier in this job
+        name = step.item
+        if inv.installed(name):
+            log(f"{name} is already installed.")
+            return
+        try:
+            res = plugin_install.install(paths, inv.omz, name, step.plugin, inv.builtin_names, git)
+        except plugin_install.InstallError as e:
+            raise RuntimeError(str(e))
+        log(f"Installed to {display_path(Path(res['dest']))}, linked as {display_path(Path(res['link']))}")
+
+    @router.get("/setup")
+    def setup_overview():
+        j = running_job()
+        return {
+            "platform": {"os": plat.os, "pretty": plat.pretty, "pkg": plat.pkg, "supported": plat.supported},
+            "groups": tools_catalog["groups"],
+            "items": checklist().overview(),
+            "job": j.id if j else None,
+        }
+
+    @router.post("/setup/plan")
+    async def setup_plan(request: Request):
+        b = await body_of(request)
+        if b is None:
+            return _err(422, "Invalid request body")
+        try:
+            plan = checklist().plan(b.get("ids"))
+        except setup_checklist.PlanError as e:
+            return _err(422, str(e))
+        return {"items": plan.items, "needs_sudo": plan.needs_sudo,
+                "steps": [{"item": s.item, "label": s.label, "sudo": s.sudo} for s in plan.steps]}
+
+    @router.post("/setup/install")
+    async def setup_install(request: Request):
+        b = await body_of(request)
+        if b is None:
+            return _err(422, "Invalid request body")
+        if running_job():
+            return _err(423, "An install is already running. Wait for it to finish.")
+        try:
+            plan = checklist().plan(b.get("ids"))
+        except setup_checklist.PlanError as e:
+            return _err(422, str(e))
+        rows = {r["id"]: r for r in checklist().overview()}
+        for i in plan.items:
+            if rows[i].get("confirm") and b.get("confirm") is not True:
+                return _err(422, f"Please confirm: {rows[i]['name']}.", need_confirm=True)
+        password = b.get("password")
+        if password is not None and (not isinstance(password, str) or "\n" in password or len(password) > 1024):
+            return _err(422, "Invalid password")
+        if plan.needs_sudo:
+            if not setup_runner.sudo_check(None, setup_exec):
+                if not password:
+                    return _err(422, "Your password is needed for sudo.", need_password=True)
+                if not setup_runner.sudo_check(password, setup_exec):
+                    return _err(422, "That password didn't work for sudo.", need_password=True)
+            else:
+                password = None
+        else:
+            password = None
+        job_env = dict(env, HOME=str(home), PATH=os.pathsep.join(plat.search_path), NONINTERACTIVE="1",
+                       DEBIAN_FRONTEND="noninteractive", HOMEBREW_NO_ENV_HINTS="1", RUNZSH="no", CHSH="no")
+        job = setup_runner.Job(plan, job_env, password, install_plugin_step, setup_exec)
+        for old in [k for k, v in jobs.items() if v.done]:
+            del jobs[old]
+        jobs[job.id] = job
+        job.start()
+        return {"job": job.id}
+
+    @router.get("/setup/job/{job_id}")
+    def setup_job(job_id: str, since: int = 0):
+        j = jobs.get(job_id)
+        if j is None:
+            return _err(404, "No such install job.")
+        return j.snapshot(max(0, since))
 
     return router

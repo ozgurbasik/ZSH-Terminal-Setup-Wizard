@@ -38,6 +38,14 @@ computer.
 
 **Available now**
 
+- **Setup checklist** — the first screen. It shows what a nice terminal needs:
+  zsh as your login shell, git, oh-my-zsh, oh-my-posh, a Nerd Font, chafa, the
+  essential plugins, fzf, zoxide, bat, eza, nano and Claude Code. It detects
+  what's already installed. Tick the rest and review every command before
+  anything runs; your password is asked for only when sudo needs it, and it is
+  never saved. The installs run with a live log, using Homebrew on macOS and
+  apt on Debian/Ubuntu/WSL. Installers that need you at the keyboard (Homebrew
+  itself, fonts on WSL) are shown as commands you can copy.
 - **PATH editor** — list, add, remove and reorder PATH entries; flags folders that
   don't exist and shows the resulting search order. Entries from `.zprofile` /
   `.zshenv` are shown read-only.
@@ -81,8 +89,6 @@ computer.
 
 **On the roadmap** (in this order)
 
-- Setup checklist: detect and install zsh, oh-my-zsh, oh-my-posh, Nerd Fonts and
-  tools (Homebrew / apt), with every command shown before it runs
 - Claude Code setup: install, choose how you connect, and manage common settings
 - Export your whole setup as a portable `setup.sh` that recreates it on another
   machine
@@ -130,7 +136,8 @@ browser opens it. Keep the terminal open while you use the wizard; press
 - **Localhost only.** The server listens on `127.0.0.1` and requires a random
   per-session token, so other websites and other machines can't reach it.
 - **Preview first.** Nothing is written until you review the exact diff and
-  click *Save*.
+  click *Save*. Installs work the same way: you see every command first, and
+  only commands from the wizard's own catalog can run.
 - **Backups.** Every save and restore creates a timestamped backup in
   `~/.zsh-wizard/backups/`.
 - **Verified writes.** After writing, the file is checked with `zsh -n`; a

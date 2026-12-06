@@ -29,6 +29,9 @@ def create_app(
     fetch=default_fetch,
     git=default_git,
     which=shutil.which,
+    setup_exec=None,
+    platform=None,
+    user_shell=None,
 ) -> FastAPI:
     paths.ensure_tree()
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -45,7 +48,8 @@ def create_app(
                 return JSONResponse({"detail": "unauthorized"}, status_code=401)
         return await call_next(request)
 
-    app.include_router(build_router(paths, home, env, repo_root, zsh_check, zsh_probe, fetch, git, which))
+    app.include_router(build_router(paths, home, env, repo_root, zsh_check, zsh_probe, fetch, git, which,
+                                   setup_exec, platform, user_shell))
 
     @app.get("/")
     def index():

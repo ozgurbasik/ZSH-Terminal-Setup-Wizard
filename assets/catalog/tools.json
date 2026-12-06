@@ -1,0 +1,353 @@
+{
+  "note": "Installable tools for the setup checklist. Install keys are tried in order: wsl, apt/brew, linux/mac, any.",
+  "groups": [
+    {
+      "id": "core",
+      "label": "Core"
+    },
+    {
+      "id": "looks",
+      "label": "Prompt & looks"
+    },
+    {
+      "id": "plugins",
+      "label": "Plugins"
+    },
+    {
+      "id": "tools",
+      "label": "Handy tools"
+    },
+    {
+      "id": "ai",
+      "label": "AI"
+    }
+  ],
+  "items": [
+    {
+      "id": "homebrew",
+      "name": "Homebrew",
+      "group": "core",
+      "desc": "The package manager for macOS. Everything else on a Mac is installed with it.",
+      "detect": {
+        "cmd": [
+          "brew"
+        ]
+      },
+      "install": {
+        "mac": {
+          "manual": "The Homebrew installer asks for your password and confirmations, so run it in your terminal:",
+          "cmd": "/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""
+        }
+      },
+      "platforms": [
+        "mac"
+      ]
+    },
+    {
+      "id": "zsh",
+      "name": "zsh",
+      "group": "core",
+      "desc": "The shell this wizard sets up. macOS already has it.",
+      "detect": {
+        "cmd": [
+          "zsh"
+        ]
+      },
+      "install": {
+        "brew": {
+          "cmd": "brew install zsh"
+        },
+        "apt": {
+          "cmd": "apt-get install -y --no-install-recommends zsh",
+          "sudo": true
+        }
+      }
+    },
+    {
+      "id": "default-shell",
+      "name": "zsh as default shell",
+      "group": "core",
+      "desc": "Open zsh automatically in every new terminal (uses chsh).",
+      "detect": {
+        "special": "default_shell"
+      },
+      "install": {
+        "special": "default_shell"
+      },
+      "requires": [
+        "zsh"
+      ],
+      "confirm": "chsh"
+    },
+    {
+      "id": "git",
+      "name": "git",
+      "group": "core",
+      "desc": "Version control. Needed to install oh-my-zsh and community plugins.",
+      "detect": {
+        "cmd": [
+          "git"
+        ]
+      },
+      "install": {
+        "brew": {
+          "cmd": "brew install git"
+        },
+        "apt": {
+          "cmd": "apt-get install -y --no-install-recommends git",
+          "sudo": true
+        }
+      }
+    },
+    {
+      "id": "oh-my-zsh",
+      "name": "oh-my-zsh",
+      "group": "core",
+      "desc": "A framework of plugins and themes for zsh. Your .zshrc is kept as it is.",
+      "detect": {
+        "special": "oh_my_zsh"
+      },
+      "install": {
+        "any": {
+          "cmd": "sh -c \"$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)\" \"\" --unattended --keep-zshrc"
+        }
+      },
+      "requires": [
+        "zsh",
+        "git"
+      ]
+    },
+    {
+      "id": "oh-my-posh",
+      "name": "oh-my-posh",
+      "group": "looks",
+      "desc": "Draws fancy prompts with colors, icons and git info. Edit them in Prompt theme.",
+      "detect": {
+        "cmd": [
+          "oh-my-posh"
+        ]
+      },
+      "install": {
+        "brew": {
+          "cmd": "brew install jandedobbeleer/oh-my-posh/oh-my-posh"
+        },
+        "linux": {
+          "cmd": "mkdir -p \"$HOME/.local/bin\" && curl -fsSL https://ohmyposh.dev/install.sh | bash -s -- -d \"$HOME/.local/bin\""
+        }
+      },
+      "note_linux": "Installs to ~/.local/bin; add it to PATH if it isn't there yet."
+    },
+    {
+      "id": "nerd-font",
+      "name": "Nerd Font (Meslo)",
+      "group": "looks",
+      "desc": "A font with the icons prompts use. Without it they show as boxes.",
+      "detect": {
+        "special": "nerd_font"
+      },
+      "install": {
+        "brew": {
+          "cmd": "brew install --cask font-meslo-lg-nerd-font"
+        },
+        "wsl": {
+          "manual": "Fonts are drawn by Windows, not by WSL. Download Meslo from nerdfonts.com, open the zip in Windows, select the .ttf files and choose Install. Then in Windows Terminal open Settings → your profile → Appearance → Font face and pick \"MesloLGM Nerd Font\".",
+          "cmd": "https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Meslo.zip"
+        },
+        "linux": {
+          "cmd": "mkdir -p \"$HOME/.local/share/fonts/MesloNerdFont\" && curl -fsSL -o /tmp/zw-Meslo.zip https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Meslo.zip && python3 -m zipfile -e /tmp/zw-Meslo.zip \"$HOME/.local/share/fonts/MesloNerdFont\" && rm -f /tmp/zw-Meslo.zip && (fc-cache -f \"$HOME/.local/share/fonts\" || true)"
+        }
+      },
+      "note": "After installing, pick the font in your terminal's settings."
+    },
+    {
+      "id": "chafa",
+      "name": "chafa",
+      "group": "looks",
+      "desc": "Shows GIFs and pictures in the terminal. Needed for startup art.",
+      "detect": {
+        "cmd": [
+          "chafa"
+        ]
+      },
+      "install": {
+        "brew": {
+          "cmd": "brew install chafa"
+        },
+        "apt": {
+          "cmd": "apt-get install -y --no-install-recommends chafa",
+          "sudo": true
+        }
+      }
+    },
+    {
+      "id": "zsh-autosuggestions",
+      "name": "zsh-autosuggestions",
+      "group": "plugins",
+      "desc": "Suggests commands as you type, from your history. Press → to accept.",
+      "detect": {
+        "special": "plugin",
+        "name": "zsh-autosuggestions"
+      },
+      "install": {
+        "plugin": "zsh-users/zsh-autosuggestions"
+      },
+      "requires": [
+        "oh-my-zsh",
+        "git"
+      ]
+    },
+    {
+      "id": "zsh-syntax-highlighting",
+      "name": "zsh-syntax-highlighting",
+      "group": "plugins",
+      "desc": "Colors commands as you type: green if valid, red if not.",
+      "detect": {
+        "special": "plugin",
+        "name": "zsh-syntax-highlighting"
+      },
+      "install": {
+        "plugin": "zsh-users/zsh-syntax-highlighting"
+      },
+      "requires": [
+        "oh-my-zsh",
+        "git"
+      ]
+    },
+    {
+      "id": "zsh-completions",
+      "name": "zsh-completions",
+      "group": "plugins",
+      "desc": "Extra Tab completions for hundreds of tools.",
+      "detect": {
+        "special": "plugin",
+        "name": "zsh-completions"
+      },
+      "install": {
+        "plugin": "zsh-users/zsh-completions"
+      },
+      "requires": [
+        "oh-my-zsh",
+        "git"
+      ]
+    },
+    {
+      "id": "fzf",
+      "name": "fzf",
+      "group": "tools",
+      "desc": "Fuzzy finder: Ctrl+R searches your history, Ctrl+T finds files.",
+      "detect": {
+        "cmd": [
+          "fzf"
+        ]
+      },
+      "install": {
+        "brew": {
+          "cmd": "brew install fzf"
+        },
+        "apt": {
+          "cmd": "apt-get install -y --no-install-recommends fzf",
+          "sudo": true
+        }
+      }
+    },
+    {
+      "id": "zoxide",
+      "name": "zoxide",
+      "group": "tools",
+      "desc": "A smarter cd: type z proj to jump to folders you use often.",
+      "detect": {
+        "cmd": [
+          "zoxide"
+        ]
+      },
+      "install": {
+        "brew": {
+          "cmd": "brew install zoxide"
+        },
+        "apt": {
+          "cmd": "apt-get install -y --no-install-recommends zoxide",
+          "sudo": true
+        }
+      }
+    },
+    {
+      "id": "bat",
+      "name": "bat",
+      "group": "tools",
+      "desc": "Like cat, with syntax colors and line numbers.",
+      "detect": {
+        "cmd": [
+          "bat",
+          "batcat"
+        ]
+      },
+      "install": {
+        "brew": {
+          "cmd": "brew install bat"
+        },
+        "apt": {
+          "cmd": "apt-get install -y --no-install-recommends bat",
+          "sudo": true
+        }
+      },
+      "note_linux": "On Debian/Ubuntu the command is called batcat."
+    },
+    {
+      "id": "eza",
+      "name": "eza",
+      "group": "tools",
+      "desc": "A modern ls with colors, icons and git status.",
+      "detect": {
+        "cmd": [
+          "eza"
+        ]
+      },
+      "install": {
+        "brew": {
+          "cmd": "brew install eza"
+        },
+        "apt": {
+          "cmd": "apt-get install -y --no-install-recommends eza",
+          "sudo": true
+        }
+      },
+      "note_linux": "Available in apt on Ubuntu 24.04+ and Debian 13+."
+    },
+    {
+      "id": "nano",
+      "name": "nano",
+      "group": "tools",
+      "desc": "A simple terminal text editor, with syntax colors.",
+      "detect": {
+        "cmd": [
+          "nano"
+        ]
+      },
+      "install": {
+        "brew": {
+          "cmd": "brew install nano"
+        },
+        "apt": {
+          "cmd": "apt-get install -y --no-install-recommends nano",
+          "sudo": true
+        }
+      }
+    },
+    {
+      "id": "claude-code",
+      "name": "Claude Code",
+      "group": "ai",
+      "desc": "Anthropic's AI coding assistant for the terminal. Set it up in the Claude section.",
+      "detect": {
+        "cmd": [
+          "claude"
+        ]
+      },
+      "install": {
+        "any": {
+          "cmd": "curl -fsSL https://claude.ai/install.sh | bash"
+        }
+      }
+    }
+  ]
+}

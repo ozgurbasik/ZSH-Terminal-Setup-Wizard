@@ -98,9 +98,16 @@ def test_other_screen_line_numbers_are_one_based(server, tmp_path):
     assert "Lines 2–2" not in out
 
 
-def test_unknown_hash_falls_back_to_plugins_screen(server, tmp_path):
+def test_unknown_hash_falls_back_to_setup_screen(server, tmp_path):
     out = dom(server, tmp_path, "no-such-screen")
-    assert "Search all plugins" in out
+    assert "Select all missing" in out
+
+
+def test_setup_checklist_renders(server, tmp_path):
+    out = dom(server, tmp_path, "setup")
+    assert "Get started" in out and "Prompt &amp; looks" in out and "Handy tools" in out
+    assert "oh-my-zsh" in out and "zsh-autosuggestions" in out and "Claude Code" in out
+    assert 'type="checkbox"' in out
 
 
 def test_plugins_marketplace_renders(server, tmp_path):

@@ -3,6 +3,7 @@ import { store, reload } from "./store.js";
 import "./appearance.js";
 import ReviewDialog from "./components/ReviewDialog.js";
 import AppearanceSwitch from "./components/AppearanceSwitch.js";
+import SetupScreen from "./screens/SetupScreen.js";
 import PluginsScreen from "./screens/PluginsScreen.js";
 import ArtScreen from "./screens/ArtScreen.js";
 import ThemeScreen from "./screens/ThemeScreen.js";
@@ -13,6 +14,9 @@ import OtherScreen from "./screens/OtherScreen.js";
 import BackupsScreen from "./screens/BackupsScreen.js";
 
 const SECTIONS = [
+  { title: "Get started", screens: [
+    { id: "setup", label: "Setup", ico: "✓", comp: SetupScreen },
+  ] },
   { title: "Look & feel", screens: [
     { id: "plugins", label: "Plugins", ico: "⧉", comp: PluginsScreen },
     { id: "art", label: "Startup art", ico: "✦", comp: ArtScreen },
@@ -27,7 +31,7 @@ const SECTIONS = [
   ] },
 ];
 const SCREENS = SECTIONS.flatMap((s) => s.screens);
-const DEFAULT = "plugins";
+const DEFAULT = "setup";
 
 function fromHash() {
   const h = location.hash.slice(1);
