@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import dataclasses
+import shlex
+import shutil
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
@@ -8,6 +10,10 @@ from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse as _JSONResponse
 
 from wizard.paths import WizardPaths
+from wizard.plugins import community as plugin_community
+from wizard.plugins import install as plugin_install
+from wizard.plugins.inventory import omz_dirs, readme_path, scan, valid_name, valid_repo
+from wizard.plugins.net import FetchError
 from wizard.storage import (
     SECRETS_LABEL,
     SecretsBackupError,
@@ -60,7 +66,13 @@ def build_router(
     repo_root: Path,
     zsh_check: Callable,
     zsh_probe: Callable,
+    fetch: Callable = None,
+    git: Callable = None,
+    which: Callable = shutil.which,
 ) -> APIRouter:
+    if fetch is None:
+        from wizard.plugins.net import fetch
+    git = git or plugin_install.default_git
     router = APIRouter(prefix="/api", default_response_class=JSONResponse)
     template = repo_root / "assets" / "zshrc-template.zsh"
 
@@ -174,7 +186,9 @@ def build_router(
         if err:
             return err
         _, data, result, _ = ctx
-        return {"diff": masked_diff(data, result.data, "zshrc"), "warnings": result.warnings,
+        changes = (await body_of(request) or {}).get("changes") or []
+        return {"diff": masked_diff(data, result.data, "zshrc"),
+                "warnings": result.warnings + plugin_warnings(data, changes),
                 "other_files": other_files(result.secrets)}
 
     @router.post("/apply")
@@ -250,5 +264,161 @@ def build_router(
         if b is None or not isinstance(b.get("value"), str):
             return _err(422, "Invalid request body")
         return {"exists": path_exists(b["value"], home)}
+
+    # --- plugins ---------------------------------------------------------------
+
+    catalog = plugin_community.load_catalog(repo_root)
+    catalog_by_name = {c["name"]: c for c in catalog["plugins"]}
+
+    def omz_for(data: bytes):
+        p = parse(data)
+        zvars = {v.name: v.value for v in p.env_vars if not v.is_secret}
+        return omz_dirs(home, env, zvars), p
+
+    def inventory():
+        data, _ = current(loc())
+        omz, p = omz_for(data)
+        return scan(paths, omz), p
+
+    def plugin_warnings(data: bytes, changes: List[Any]) -> List[str]:
+        names = None
+        for ch in changes:
+            if isinstance(ch, dict) and ch.get("op") == "plugins.set" and isinstance(ch.get("names"), list):
+                names = [n for n in ch["names"] if isinstance(n, str)]
+        if names is None:
+            return []
+        omz, _ = omz_for(data)
+        out: List[str] = []
+        if not omz.installed:
+            return ["oh-my-zsh doesn't seem to be installed, so these plugins won't load until it is."]
+        inv = scan(paths, omz)
+        missing = [n for n in names if not inv.installed(n)]
+        if missing:
+            out.append("Not installed yet, so oh-my-zsh will report \"plugin not found\": " + ", ".join(missing))
+        lasts = [n for n in names if catalog_by_name.get(n, {}).get("last")]
+        if len(lasts) > 1:
+            out.append("Use only one of " + " and ".join(lasts) + "; they do the same job and conflict.")
+        elif lasts and names[-1] != lasts[0]:
+            out.append(f"{lasts[0]} should be last in the list so it can see everything loaded before it.")
+        for n in names:
+            for tool in catalog_by_name.get(n, {}).get("needs", []):
+                if which(tool) is None:
+                    out.append(f"The {n} plugin needs the '{tool}' program, which isn't installed.")
+        return out
+
+    @router.get("/plugins")
+    def plugins_overview():
+        inv, p = inventory()
+        omz = inv.omz
+        return {
+            "omz": {"installed": omz.installed,
+                    "zsh": display_path(omz.zsh) if omz.zsh else None,
+                    "custom": display_path(omz.custom) if omz.custom else None},
+            "enabled": list(p.plugins.names) if p.plugins else None,
+            "catalog": catalog["plugins"],
+            "stars_snapshot": catalog.get("stars_snapshot"),
+            "builtin": inv.builtin,
+            "custom": inv.custom,
+            "my": inv.my,
+            "folders": {"my": display_path(paths.plugins_my),
+                        "community": display_path(paths.plugins_community)},
+            "has_git": which("git") is not None,
+        }
+
+    @router.get("/plugins/readme")
+    def plugin_readme(name: str = "", repo: str = ""):
+        if name and not valid_name(name):
+            return _err(422, "Invalid plugin name")
+        if repo and not valid_repo(repo):
+            return _err(422, "Invalid repository")
+        inv, _ = inventory()
+        omz = inv.omz
+        if name:
+            for root in (omz.custom / "plugins" if omz.custom else None,
+                         omz.zsh / "plugins" if omz.zsh else None, paths.plugins_my):
+                if root is None:
+                    continue
+                rp = readme_path(root / name)
+                if rp is not None:
+                    try:
+                        return {"text": rp.read_text(errors="replace")[:200_000], "source": "local"}
+                    except OSError:
+                        pass
+        if repo:
+            try:
+                return {"text": plugin_community.remote_readme(paths, fetch, repo)[:200_000],
+                        "source": "github"}
+            except FetchError as e:
+                return _err(502, f"Couldn't download the README ({e}). Are you offline?")
+        return {"text": "", "source": None}
+
+    @router.get("/plugins/community")
+    def plugins_community(refresh: int = 0):
+        try:
+            return plugin_community.community_list(paths, fetch, refresh=bool(refresh))
+        except FetchError as e:
+            return _err(502, f"Couldn't download the community plugin list ({e}). Are you offline?")
+
+    @router.get("/plugins/github")
+    def plugin_github(repo: str = ""):
+        if not valid_repo(repo):
+            return _err(422, "Invalid repository")
+        try:
+            return plugin_community.github_stats(paths, fetch, repo)
+        except (FetchError, ValueError) as e:
+            return _err(502, f"Couldn't reach GitHub ({e}).")
+
+    def _install_args(b: Optional[Dict[str, Any]]):
+        if b is None or not isinstance(b.get("name"), str) or not isinstance(b.get("repo"), str):
+            return None
+        return b["name"], b["repo"]
+
+    @router.post("/plugins/install")
+    async def plugin_install_route(request: Request):
+        b = await body_of(request)
+        args = _install_args(b)
+        if args is None:
+            return _err(422, "Invalid request body")
+        inv, _ = inventory()
+        try:
+            if b.get("dry_run"):
+                plan = plugin_install.plan_install(paths, inv.omz, *args, inv.builtin_names)
+            else:
+                plan = plugin_install.install(paths, inv.omz, *args, inv.builtin_names, git)
+        except plugin_install.InstallError as e:
+            return _err(422, str(e))
+        except OSError as e:
+            return _err(500, f"Install failed: {e.strerror or e}")
+        return {"command": shlex.join(plan["command"]), "dest": display_path(Path(plan["dest"])),
+                "link": display_path(Path(plan["link"]))}
+
+    @router.post("/plugins/uninstall")
+    async def plugin_uninstall_route(request: Request):
+        b = await body_of(request)
+        if b is None or not isinstance(b.get("name"), str):
+            return _err(422, "Invalid request body")
+        inv, p = inventory()
+        try:
+            plugin_install.uninstall(paths, inv.omz, b["name"], list(p.plugins.names) if p.plugins else [])
+        except plugin_install.InstallError as e:
+            return _err(422, str(e))
+        except OSError as e:
+            return _err(500, f"Uninstall failed: {e.strerror or e}")
+        return {"ok": True}
+
+    @router.post("/plugins/my")
+    async def plugin_my_route(request: Request):
+        b = await body_of(request)
+        if b is None or not isinstance(b.get("name"), str) or b.get("action") not in ("create", "link"):
+            return _err(422, "Invalid request body")
+        inv, _ = inventory()
+        fn = plugin_install.create_my if b["action"] == "create" else plugin_install.link_my
+        try:
+            r = fn(paths, inv.omz, b["name"], inv.builtin_names)
+        except plugin_install.InstallError as e:
+            return _err(422, str(e))
+        except OSError as e:
+            return _err(500, f"Failed: {e.strerror or e}")
+        return {"dest": display_path(Path(r["dest"])), "link": display_path(Path(r["link"]))}
 
     return router

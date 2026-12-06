@@ -1,0 +1,194 @@
+{
+  "version": 1,
+  "stars_snapshot": "2026-12-06",
+  "community_source": {
+    "name": "awesome-zsh-plugins",
+    "repo": "unixorn/awesome-zsh-plugins",
+    "readme": "https://raw.githubusercontent.com/unixorn/awesome-zsh-plugins/main/README.md"
+  },
+  "plugins": [
+    {
+      "name": "zsh-autosuggestions", "source": "community", "repo": "zsh-users/zsh-autosuggestions", "stars": 36251,
+      "essential": true, "category": "Typing",
+      "summary": "Suggests the rest of a command as you type, based on your history.",
+      "how": ["Press → (Right arrow) or End to accept the whole suggestion", "Press Ctrl+→ to accept one word", "Keep typing to ignore it"],
+      "demo": {"typed": "git ch", "ghost": "eckout main"}
+    },
+    {
+      "name": "zsh-syntax-highlighting", "source": "community", "repo": "zsh-users/zsh-syntax-highlighting", "stars": 23117,
+      "essential": true, "category": "Typing", "last": true,
+      "summary": "Colors commands green when they exist and red when mistyped, before you press Enter.",
+      "how": ["Nothing to learn: just type", "Red means the command wasn't found", "Keep it last in your plugin list"],
+      "demo": {"typed": "gti status", "ghost": ""}
+    },
+    {
+      "name": "zsh-completions", "source": "community", "repo": "zsh-users/zsh-completions", "stars": 7930,
+      "essential": false, "category": "Completion",
+      "summary": "Extra Tab-completion definitions for hundreds of tools that zsh doesn't cover yet.",
+      "how": ["Press Tab after a command to see its options", "If new completions don't show up, run: rm -f ~/.zcompdump; exec zsh"]
+    },
+    {
+      "name": "fzf-tab", "source": "community", "repo": "Aloxaf/fzf-tab", "stars": 5004, "needs": ["fzf"],
+      "essential": false, "category": "Completion",
+      "summary": "Replaces the Tab completion menu with a fuzzy-searchable fzf list.",
+      "how": ["Press Tab, then type to filter the list", "Enter picks; Esc cancels"]
+    },
+    {
+      "name": "you-should-use", "source": "community", "repo": "MichaelAquilina/zsh-you-should-use", "stars": 1943,
+      "essential": true, "category": "Learning",
+      "summary": "Reminds you when you type a command you already have an alias for.",
+      "how": ["Type a long command like git status", "It prints: Found existing alias for \"git status\". You should use: \"gst\""]
+    },
+    {
+      "name": "fast-syntax-highlighting", "source": "community", "repo": "zdharma-continuum/fast-syntax-highlighting", "stars": 1786,
+      "essential": false, "category": "Typing", "last": true,
+      "summary": "A faster, richer alternative to zsh-syntax-highlighting. Use one or the other, not both.",
+      "how": ["Just type: commands, strings and paths get colors", "fast-theme -l lists color themes"]
+    },
+    {
+      "name": "zsh-history-substring-search", "source": "community", "repo": "zsh-users/zsh-history-substring-search", "stars": 3127,
+      "essential": false, "category": "History",
+      "summary": "Type any part of an old command, then press ↑ / ↓ to cycle through matches.",
+      "how": ["Type part of a command, e.g. docker", "Press ↑ to step through matching history", "Tip: oh-my-zsh's built-in history-substring-search does the same with key bindings set up"]
+    },
+    {
+      "name": "zsh-vi-mode", "source": "community", "repo": "jeffreytse/zsh-vi-mode", "stars": 4504,
+      "essential": false, "category": "Editing",
+      "summary": "Better vim-style editing of the command line, with mode indicators and text objects.",
+      "how": ["Press Esc for normal mode, i to insert", "vv opens the command in your editor"]
+    },
+    {
+      "name": "zsh-z", "source": "community", "repo": "agkozak/zsh-z", "stars": 2473,
+      "essential": false, "category": "Navigation",
+      "summary": "Jump to frequently used folders by typing part of their name.",
+      "how": ["Use folders normally for a while", "Then z proj jumps to ~/code/project"]
+    },
+    {
+      "name": "forgit", "source": "community", "repo": "wfxr/forgit", "stars": 5101, "needs": ["fzf", "git"],
+      "essential": false, "category": "Git",
+      "summary": "Interactive git: browse logs, diffs and stage files with fzf previews.",
+      "how": ["ga: pick files to stage", "glo: browse the log", "gd: browse the diff"]
+    },
+    {
+      "name": "git-open", "source": "community", "repo": "paulirish/git-open", "stars": 3468,
+      "essential": false, "category": "Git",
+      "summary": "Opens the current repo's GitHub, GitLab or Bitbucket page in your browser.",
+      "how": ["Inside a git repo, type git open"]
+    },
+    {
+      "name": "zsh-nvm", "source": "community", "repo": "lukechilds/zsh-nvm", "stars": 2416,
+      "essential": false, "category": "Languages",
+      "summary": "Installs, updates and lazy-loads nvm (Node Version Manager).",
+      "how": ["nvm upgrade updates nvm itself", "Set NVM_LAZY_LOAD=true for faster startup"]
+    },
+    {
+      "name": "alias-tips", "source": "community", "repo": "djui/alias-tips", "stars": 816, "needs": ["python3"],
+      "essential": false, "category": "Learning",
+      "summary": "Shows a tip when an alias exists for the command you just typed.",
+      "how": ["Type a command that has an alias", "A tip line shows the alias"]
+    },
+    {
+      "name": "auto-notify", "source": "community", "repo": "MichaelAquilina/zsh-auto-notify", "stars": 484,
+      "essential": false, "category": "Productivity",
+      "summary": "Sends a desktop notification when a long-running command finishes.",
+      "how": ["Run something slow, like a build, and switch windows", "A notification pops up when it's done"]
+    },
+
+    {
+      "name": "git", "source": "builtin", "essential": true, "category": "Git",
+      "summary": "About 150 short git aliases, like gst for git status and gco for git checkout.",
+      "how": ["gst = git status", "ga = git add", "gcmsg \"msg\" = git commit -m", "gco = git checkout", "gl = git pull, gp = git push"],
+      "demo": {"typed": "gst", "ghost": ""}
+    },
+    {
+      "name": "sudo", "source": "builtin", "essential": true, "category": "Productivity",
+      "summary": "Press Esc twice to put sudo in front of the current or last command.",
+      "how": ["Run a command that needs admin rights", "Press Esc Esc: it becomes sudo <command>"]
+    },
+    {
+      "name": "z", "source": "builtin", "essential": true, "category": "Navigation",
+      "summary": "Jump to folders you use often by typing part of their name.",
+      "how": ["Use folders normally for a while", "z proj jumps to ~/code/project", "z -l proj lists matches"]
+    },
+    {
+      "name": "fzf", "source": "builtin", "needs": ["fzf"], "essential": true, "category": "History",
+      "summary": "Fuzzy search: Ctrl+R for history, Ctrl+T for files, Alt+C for folders.",
+      "how": ["Ctrl+R: search history as you type", "Ctrl+T: insert a file path", "Alt+C: cd into a folder"]
+    },
+    {
+      "name": "extract", "source": "builtin", "essential": true, "category": "Productivity",
+      "summary": "One command to unpack almost any archive: zip, tar.gz, 7z, rar and more.",
+      "how": ["x file.tar.gz", "x archive.zip"]
+    },
+    {
+      "name": "colored-man-pages", "source": "builtin", "essential": false, "category": "Look",
+      "summary": "Adds color to man pages so they're easier to read.",
+      "how": ["Run man ls as usual"]
+    },
+    {
+      "name": "command-not-found", "source": "builtin", "essential": false, "category": "Learning",
+      "summary": "When a command is missing, suggests the package that provides it.",
+      "how": ["Type a command you don't have", "It tells you how to install it"]
+    },
+    {
+      "name": "history", "source": "builtin", "essential": false, "category": "History",
+      "summary": "Short aliases for working with your command history.",
+      "how": ["h = history", "hs word = search history", "hsi word = case-insensitive search"]
+    },
+    {
+      "name": "history-substring-search", "source": "builtin", "essential": false, "category": "History",
+      "summary": "Type part of an old command, then press ↑ / ↓ to cycle through matches.",
+      "how": ["Type part of a command", "Press ↑ to step through matches"]
+    },
+    {
+      "name": "copypath", "source": "builtin", "essential": false, "category": "Productivity",
+      "summary": "Copies the current folder's full path (or a file's) to the clipboard.",
+      "how": ["copypath", "copypath file.txt"]
+    },
+    {
+      "name": "copyfile", "source": "builtin", "essential": false, "category": "Productivity",
+      "summary": "Copies a file's contents to the clipboard.",
+      "how": ["copyfile notes.txt"]
+    },
+    {
+      "name": "web-search", "source": "builtin", "essential": false, "category": "Productivity",
+      "summary": "Search the web from the terminal: google, ddg, github, stackoverflow…",
+      "how": ["google zsh plugins", "ddg how to exit vim"]
+    },
+    {
+      "name": "dirhistory", "source": "builtin", "essential": false, "category": "Navigation",
+      "summary": "Alt+← and Alt+→ move back and forward through folders you visited.",
+      "how": ["Alt+← previous folder", "Alt+→ next folder", "Alt+↑ parent folder"]
+    },
+    {
+      "name": "jsontools", "source": "builtin", "essential": false, "category": "Productivity",
+      "summary": "Pretty-print and validate JSON from the command line.",
+      "how": ["cat data.json | pp_json", "cat data.json | is_json"]
+    },
+    {
+      "name": "docker", "source": "builtin", "needs": ["docker"], "essential": false, "category": "Dev tools",
+      "summary": "Tab completion and short aliases for docker commands.",
+      "how": ["dps = docker ps", "dimg = docker images"]
+    },
+    {
+      "name": "kubectl", "source": "builtin", "needs": ["kubectl"], "essential": false, "category": "Dev tools",
+      "summary": "Tab completion and short aliases for kubectl, like k and kgp.",
+      "how": ["k = kubectl", "kgp = kubectl get pods"]
+    },
+    {
+      "name": "npm", "source": "builtin", "needs": ["npm"], "essential": false, "category": "Languages",
+      "summary": "Completion and aliases for npm, like npmg for global installs.",
+      "how": ["npmg <pkg> = npm i -g", "npmS <pkg> = npm i -S"]
+    },
+    {
+      "name": "python", "source": "builtin", "essential": false, "category": "Languages",
+      "summary": "Python helpers: py for python3, mkv to make a virtualenv, vrun to activate it.",
+      "how": ["py = python3", "mkv = create .venv", "vrun = activate it"]
+    },
+    {
+      "name": "macos", "source": "builtin", "essential": false, "category": "Productivity",
+      "summary": "macOS helpers: open Finder here, show/hide hidden files, quick-look.",
+      "how": ["ofd = open Finder here", "showfiles / hidefiles", "quick-look file.pdf"]
+    }
+  ]
+}

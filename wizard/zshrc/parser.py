@@ -116,6 +116,10 @@ def _unquote_double(inner: str) -> Optional[str]:
     return "".join(out)
 
 
+def valid_plugin_name(name: str) -> bool:
+    return bool(_PLUGIN_NAME_RE.match(name))
+
+
 def _parse_plugins(lines: List[Line], i: int) -> Optional[Tuple[PluginList, int]]:
     names: List[str] = []
     j = i

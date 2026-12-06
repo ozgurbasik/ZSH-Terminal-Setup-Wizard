@@ -9,6 +9,8 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from wizard.paths import WizardPaths
+from wizard.plugins.install import default_git
+from wizard.plugins.net import fetch as default_fetch
 from wizard.server.api import build_router
 from wizard.storage import default_zsh_check
 from wizard.zshrc.locate import default_zsh_probe
@@ -23,6 +25,8 @@ def create_app(
     repo_root: Path,
     zsh_check=default_zsh_check,
     zsh_probe=default_zsh_probe,
+    fetch=default_fetch,
+    git=default_git,
 ) -> FastAPI:
     paths.ensure_tree()
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -39,7 +43,7 @@ def create_app(
                 return JSONResponse({"detail": "unauthorized"}, status_code=401)
         return await call_next(request)
 
-    app.include_router(build_router(paths, home, env, repo_root, zsh_check, zsh_probe))
+    app.include_router(build_router(paths, home, env, repo_root, zsh_check, zsh_probe, fetch, git))
 
     @app.get("/")
     def index():
