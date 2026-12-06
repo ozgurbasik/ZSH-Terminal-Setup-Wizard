@@ -111,6 +111,11 @@ def test_export_screen_renders(server, tmp_path):
     assert "Download setup.sh" in out and "On the other machine" in out and "Aliases" in out
 
 
+def test_package_screen_renders(server, tmp_path):
+    out = dom(server, tmp_path, "package")
+    assert "Download package (.zwpkg)" in out and "Drop a .zwpkg file here" in out and "./unpack.sh" in out
+
+
 def test_claude_screen_renders(server, tmp_path):
     out = dom(server, tmp_path, "claude")
     assert "How do you connect to Claude?" in out and "Microsoft Foundry" in out and "Amazon Bedrock" in out

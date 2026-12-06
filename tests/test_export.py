@@ -102,6 +102,7 @@ def test_script_is_readable_and_valid_bash(tmp_path):
     assert subprocess.run(["bash", "-n", str(f)]).returncode == 0
     out = subprocess.run(["bash", str(f), "--help"], capture_output=True, text=True)
     assert out.returncode == 0 and "--dry-run" in out.stdout
+    assert "--abs-paths" in out.stdout and out.stdout.rstrip().endswith("# " + "=" * 77)  # the whole header
 
 
 def run(f, target, *args, python=None):

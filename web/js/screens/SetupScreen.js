@@ -14,6 +14,11 @@ export default {
   },
   async mounted() {
     await this.load();
+    if (store.setupPick && this.ov) {
+      // Sent here from another screen (an imported package) with programs to install.
+      this.picked = store.setupPick.filter((i) => this.byId[i] && this.byId[i].available && !this.byId[i].installed);
+      store.setupPick = null;
+    }
     const id = this.jobId || (this.ov && this.ov.job);
     if (id) this.follow(id);
   },

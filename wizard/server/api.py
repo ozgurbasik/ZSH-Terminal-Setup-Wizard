@@ -5,6 +5,7 @@ import json
 import os
 import re
 import shlex
+import secrets as secrets_mod
 import shutil
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
@@ -20,6 +21,8 @@ from wizard.art import textart
 from wizard.claude import connection as claude_conn
 from wizard.claude import settings as claude_settings
 from wizard.export import build as export_build
+from wizard.export import package as export_pkg
+from wizard.export.engine import Target as ExportTarget
 from wizard.paths import WizardPaths
 from wizard.setup import checklist as setup_checklist
 from wizard.setup import platform as setup_platform
@@ -960,5 +963,101 @@ def build_router(
             saved = None
         return Response(text.encode(), media_type="text/x-shellscript", headers={
             "Content-Disposition": f'attachment; filename="{name}"', "X-Saved-Copy": saved or ""})
+
+    # --- Setup packages (.zwpkg) --------------------------------------------------------------
+
+    imports_dir = paths.cache / "imports"
+    tool_ids = {i["id"] for i in tools_catalog["items"]}
+    MAX_UPLOAD = 200 * 1024 * 1024
+
+    @router.post("/package/export")
+    def package_export():
+        data, _ = current(loc())
+        inv, _ = inventory()
+        manifest, files = export_pkg.collect_full(paths, home, repo_root, data, checklist().overview(), inv,
+                                                  claude_settings.settings_path(home, env))
+        blob = export_pkg.pack(manifest, files)
+        name = export_pkg.file_name()
+        saved = ""
+        try:
+            paths.exports.mkdir(parents=True, exist_ok=True)
+            (paths.exports / name).write_bytes(blob)
+            os.chmod(paths.exports / name, 0o600)
+            saved = display_path(paths.exports / name)
+        except OSError:
+            pass
+        return Response(blob, media_type="application/zip", headers={
+            "Content-Disposition": f'attachment; filename="{name}"', "X-Saved-Copy": saved})
+
+    def import_target(import_id: str, replace: bool, include_my: bool, abs_paths: str = "comment"):
+        if not re.fullmatch(r"[a-f0-9]{16}", import_id or ""):
+            return None, None
+        d = imports_dir / import_id
+        try:
+            manifest = json.loads((d / "manifest.json").read_text("utf-8"))
+        except (OSError, ValueError):
+            return None, None
+        t = ExportTarget(manifest, d / "files", repo_root / "assets", replace=replace, home=home, env=env,
+                         paths=paths, zsh_probe=zsh_probe, zsh_check=zsh_check, git=git,
+                         include_my_plugins=include_my,
+                         abs_paths=abs_paths if abs_paths in ("comment", "skip", "add") else "comment")
+        return manifest, t
+
+    def import_view(import_id: str, manifest: dict, t) -> dict:
+        try:
+            plan = t.plan()
+        except ChangeError as e:
+            return {"id": import_id, "error": f"The .zshrc changes can't be made: {e}"}
+        plan["zshrc"] = display_path(Path(plan["zshrc"]))
+        rows = {r["id"]: r for r in checklist().overview()}
+        missing = [{"id": i, "name": rows[i]["name"], "available": rows[i]["available"]}
+                   for i in manifest["tools"] if i in rows and not rows[i]["installed"]]
+        return {"id": import_id, "summary": export_pkg.summary(manifest), "plan": plan, "missing_tools": missing,
+                "default_shell": manifest["default_shell_zsh"] and not rows.get("default-shell", {}).get("installed")}
+
+    @router.post("/package/import")
+    async def package_import(request: Request):
+        size = request.headers.get("content-length")
+        if size and size.isdigit() and int(size) > MAX_UPLOAD:
+            return _err(413, "That package is larger than 200 MB.")
+        data = await request.body()
+        if not data:
+            return _err(422, "The file is empty.")
+        shutil.rmtree(imports_dir, ignore_errors=True)  # one import at a time
+        import_id = secrets_mod.token_hex(8)
+        try:
+            manifest = export_pkg.open_package(data, imports_dir / import_id, tool_ids, claude_catalog)
+        except export_pkg.PackageError as e:
+            shutil.rmtree(imports_dir / import_id, ignore_errors=True)
+            return _err(422, str(e))
+        _, t = import_target(import_id, False, False)
+        return import_view(import_id, manifest, t)
+
+    @router.post("/package/plan")
+    async def package_plan(request: Request):
+        b = await body_of(request) or {}
+        manifest, t = import_target(str(b.get("id", "")), bool(b.get("replace")), bool(b.get("include_my_plugins")),
+                                    str(b.get("abs_paths") or "comment"))
+        if t is None:
+            return _err(404, "That import has expired. Open the package again.")
+        return import_view(b["id"], manifest, t)
+
+    @router.post("/package/apply")
+    async def package_apply(request: Request):
+        b = await body_of(request) or {}
+        manifest, t = import_target(str(b.get("id", "")), bool(b.get("replace")), bool(b.get("include_my_plugins")),
+                                    str(b.get("abs_paths") or "comment"))
+        if t is None:
+            return _err(404, "That import has expired. Open the package again.")
+        if b.get("hash") != t.hash:
+            return _err(409, "Your .zshrc changed since the package was opened. Review the changes again.")
+        sec = b.get("secrets") or {}
+        if not isinstance(sec, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in sec.items()):
+            return _err(422, "Invalid secrets")
+        allowed = set(t.secrets_needed())
+        sec = {k: v.strip() for k, v in sec.items() if k in allowed and v.strip() and "\n" not in v}
+        res = t.apply(sec)
+        shutil.rmtree(imports_dir / b["id"], ignore_errors=True)
+        return {"ok": res["ok"], "report": res["report"], "state": build_state(loc())}
 
     return router

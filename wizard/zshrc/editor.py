@@ -246,10 +246,21 @@ class _Editor:
             "startup_art.on": self._art_enable,
             "startup_art.off": self._art_disable,
             "theme.omp_set": self._omp_set,
+            "note.add": self._note_add,
         }.get(op)  # type: ignore[arg-type]
         if handler is None:
             raise ChangeError(f"Unknown change: {op!r}")
         handler(ch)
+
+    def _note_add(self, ch: dict) -> None:
+        """Comment lines for the wizard block. Only comments, so they never change what runs."""
+        lines = ch.get("lines")
+        if not isinstance(lines, list) or not lines or not all(isinstance(t, str) for t in lines):
+            raise ChangeError("Missing or invalid 'lines'")
+        for t in lines:
+            if not t.startswith("#") or "\n" in t or "\r" in t or "\0" in t:
+                raise ChangeError("A note must be one comment line")
+            self.added.append(_Raw(t))
 
     def _plugins_set(self, ch: dict) -> None:
         names = ch.get("names")

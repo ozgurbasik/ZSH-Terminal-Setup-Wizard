@@ -40,11 +40,29 @@ MODULES = [
     "wizard/plugins/__init__.py", "wizard/plugins/inventory.py", "wizard/plugins/install.py",
     "wizard/art/__init__.py", "wizard/art/library.py", "wizard/art/settings.py",
     "wizard/claude/__init__.py", "wizard/claude/settings.py",
-    "wizard/export/__init__.py", "wizard/export/apply.py",
+    "wizard/export/__init__.py", "wizard/export/engine.py", "wizard/export/cli.py", "wizard/export/apply.py",
 ]
 LARGE = 5 * 1024 * 1024
 MAX_MY_FILE = 256 * 1024
 PAYLOAD_MARK = "__ZSH_WIZARD_PAYLOAD_BELOW__"
+
+
+def walk_files(root: Path):
+    """Files under root, in order, following links: a linked file or folder in the
+    wizard's folders is part of the setup, so what it points to is included.
+    Broken links are skipped, and a folder reached twice (a link loop) is walked once."""
+    seen = set()
+    for top, dirs, names in os.walk(root, followlinks=True):
+        real = os.path.realpath(top)
+        if real in seen:
+            dirs[:] = []
+            continue
+        seen.add(real)
+        dirs.sort()
+        for n in sorted(names):
+            f = Path(top) / n
+            if f.is_file():
+                yield f
 
 
 def home_var(value: str, home: Path) -> str:
@@ -83,8 +101,8 @@ def collect(paths: WizardPaths, home: Path, repo_root: Path, zshrc: bytes, rows:
         if not m.get("linked"):
             continue
         d = paths.plugins_my / str(m["name"])
-        for f in sorted(d.rglob("*")):
-            if f.is_file() and not f.is_symlink() and f.stat().st_size <= MAX_MY_FILE and ".git" not in f.parts:
+        for f in walk_files(d):
+            if f.stat().st_size <= MAX_MY_FILE and ".git" not in f.relative_to(d).parts:
                 files[f"files/plugins/my/{m['name']}/{f.relative_to(d).as_posix()}"] = f.read_bytes()
         my.append(str(m["name"]))
 
@@ -210,6 +228,7 @@ SCRIPT = r'''#!/usr/bin/env bash
 #  Made {created}.
 #
 #  Usage:   bash setup.sh [--dry-run] [--yes] [--replace] [--no-install]
+#                          [--abs-paths=comment|skip|add]
 #
 #    --dry-run     show what would change, change nothing
 #    --yes         don't ask for confirmation (secrets are still asked for
@@ -217,6 +236,9 @@ SCRIPT = r'''#!/usr/bin/env bash
 #    --replace     make plugins, PATH entries and aliases match exactly
 #                  (by default ones already on this machine are kept)
 #    --no-install  only edit config files; don't install any programs
+#    --abs-paths   PATH entries, variables and aliases that use absolute paths
+#                  missing on this machine: comment (default: add them as
+#                  comment lines to fix by hand), skip, or add (as they are)
 #
 #  What it does:
 #    1. Checks the system (macOS, or Debian/Ubuntu/WSL) and Python 3.
@@ -232,14 +254,15 @@ SCRIPT = r'''#!/usr/bin/env bash
 # =============================================================================
 set -euo pipefail
 
-ZW_DRY=0; ZW_YES=0; ZW_REPLACE=0; ZW_NO_INSTALL=0
+ZW_DRY=0; ZW_YES=0; ZW_REPLACE=0; ZW_NO_INSTALL=0; ZW_ABS=comment
 for a in "$@"; do
   case "$a" in
     --dry-run) ZW_DRY=1 ;;
     --yes|-y) ZW_YES=1 ;;
     --replace) ZW_REPLACE=1 ;;
     --no-install) ZW_NO_INSTALL=1 ;;
-    -h|--help) sed -n '2,27p' "$0"; exit 0 ;;
+    --abs-paths=comment|--abs-paths=skip|--abs-paths=add) ZW_ABS="${{a#--abs-paths=}}" ;;
+    -h|--help) sed -n '2,30p' "$0"; exit 0 ;;
     *) echo "Unknown option: $a (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -322,7 +345,7 @@ if [ -n "$ZW_MISSING" ]; then
 else
   say "Programs: everything is already installed."
 fi
-ZW_FLAGS=""; [ "$ZW_REPLACE" = 1 ] && ZW_FLAGS="--replace"
+ZW_FLAGS="--abs-paths=$ZW_ABS"; [ "$ZW_REPLACE" = 1 ] && ZW_FLAGS="$ZW_FLAGS --replace"
 zw_apply plan $ZW_FLAGS
 if [ "$ZW_DRY" = 1 ]; then say ""; say "Dry run: nothing was changed."; exit 0; fi
 say ""
@@ -379,6 +402,7 @@ def payload(repo_root: Path, files: Mapping[str, bytes]) -> str:
             z.writestr(m, (repo_root / m).read_bytes())
         z.writestr("assets/catalog/claude.json", (repo_root / "assets/catalog/claude.json").read_bytes())
         z.writestr("assets/zshrc-template.zsh", (repo_root / "assets/zshrc-template.zsh").read_bytes())
+        z.writestr("assets/" + art_settings.SCRIPT_NAME, (repo_root / "assets" / art_settings.SCRIPT_NAME).read_bytes())
         for name, data in sorted(files.items()):
             z.writestr(name, data)
     b = base64.b64encode(buf.getvalue()).decode("ascii")
