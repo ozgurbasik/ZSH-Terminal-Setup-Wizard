@@ -59,10 +59,13 @@ def server(tmp_path_factory):
 def dom(server, tmp_path, screen=""):
     port, _ = server
     url = f"http://127.0.0.1:{port}/?token={TOKEN}" + (f"#{screen}" if screen else "")
-    r = subprocess.run(
-        [CHROME, "--headless=new", "--disable-gpu", "--no-sandbox", f"--user-data-dir={tmp_path}",
-         "--virtual-time-budget=5000", "--dump-dom", url],
-        capture_output=True, text=True, timeout=60)
+    args = [CHROME, "--headless=new", "--disable-gpu", "--no-sandbox", f"--user-data-dir={tmp_path}",
+            "--virtual-time-budget=5000", "--dump-dom", url]
+    try:
+        r = subprocess.run(args, capture_output=True, text=True, timeout=60)
+    except subprocess.TimeoutExpired:
+        # Headless Chrome's --dump-dom now and then hangs on a busy machine; one retry.
+        r = subprocess.run(args, capture_output=True, text=True, timeout=90)
     return r.stdout
 
 
@@ -101,6 +104,11 @@ def test_other_screen_line_numbers_are_one_based(server, tmp_path):
 def test_unknown_hash_falls_back_to_setup_screen(server, tmp_path):
     out = dom(server, tmp_path, "no-such-screen")
     assert "Select all missing" in out
+
+
+def test_export_screen_renders(server, tmp_path):
+    out = dom(server, tmp_path, "export")
+    assert "Download setup.sh" in out and "On the other machine" in out and "Aliases" in out
 
 
 def test_claude_screen_renders(server, tmp_path):

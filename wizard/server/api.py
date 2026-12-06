@@ -19,6 +19,7 @@ from wizard.art import settings as art_settings
 from wizard.art import textart
 from wizard.claude import connection as claude_conn
 from wizard.claude import settings as claude_settings
+from wizard.export import build as export_build
 from wizard.paths import WizardPaths
 from wizard.setup import checklist as setup_checklist
 from wizard.setup import platform as setup_platform
@@ -930,5 +931,34 @@ def build_router(
         except OSError as e:
             return _err(500, f"Couldn't write {display_path(sp)}: {e.strerror or e}")
         return {"backup": display_path(bk) if bk else None, "state": claude_state()}
+
+    # --- Export: setup.sh --------------------------------------------------------------------
+
+    def export_parts():
+        data, _ = current(loc())
+        inv, _ = inventory()
+        return export_build.collect(paths, home, repo_root, data, checklist().overview(), inv,
+                                    claude_settings.settings_path(home, env))
+
+    @router.get("/export")
+    def export_overview():
+        manifest, files = export_parts()
+        return export_build.summary(manifest, files)
+
+    @router.post("/export/setup.sh")
+    def export_script():
+        manifest, files = export_parts()
+        text = export_build.render(repo_root, manifest, files)
+        name = "setup-" + manifest["created"].replace(" ", "-").replace(":", "") + ".sh"
+        try:
+            paths.exports.mkdir(parents=True, exist_ok=True)
+            dest = paths.exports / name
+            dest.write_text(text)
+            dest.chmod(0o700)
+            saved = display_path(dest)
+        except OSError:
+            saved = None
+        return Response(text.encode(), media_type="text/x-shellscript", headers={
+            "Content-Disposition": f'attachment; filename="{name}"', "X-Saved-Copy": saved or ""})
 
     return router

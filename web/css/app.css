@@ -532,6 +532,18 @@ button.mini, .mini { padding: 3px 9px; font-size: 12px; border-radius: 8px; }
 .cdiff, .cfile { max-width: 640px; font-size: 12px; }
 .cfile { white-space: pre-wrap; }
 
+/* --- Export ----------------------------------------------------------------------- */
+.xcards { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.xcard:hover { transform: none; }
+.xcard .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.xcard .badge.mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; }
+.xnote { margin-top: 8px !important; }
+.xdl { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 22px 0 8px; }
+.export h2 { font-size: 16px; margin: 26px 0 6px; }
+.xsteps { padding-left: 20px; max-width: 760px; }
+.xsteps li { margin: 8px 0; }
+.xsteps .cmd { display: block; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
   .typed { width: auto; }
