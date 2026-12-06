@@ -43,3 +43,13 @@ export const apply = (base_hash, changes) => call("POST", "/api/apply", { base_h
 export const listBackups = () => call("GET", "/api/backups");
 export const restoreBackup = (id) => call("POST", `/api/backups/${encodeURIComponent(id)}/restore`, {});
 export const checkPath = (value) => call("POST", "/api/path/check", { value });
+
+// --- plugins ---
+const q = (params) => new URLSearchParams(params).toString();
+export const plugins = () => call("GET", "/api/plugins");
+export const pluginReadme = (name, repo) => call("GET", "/api/plugins/readme?" + q({ name: name || "", repo: repo || "" }));
+export const communityPlugins = (refresh) => call("GET", "/api/plugins/community?" + q({ refresh: refresh ? 1 : 0 }));
+export const githubStats = (repo) => call("GET", "/api/plugins/github?" + q({ repo }));
+export const installPlugin = (name, repo, dryRun) => call("POST", "/api/plugins/install", { name, repo, dry_run: !!dryRun });
+export const uninstallPlugin = (name) => call("POST", "/api/plugins/uninstall", { name });
+export const myPlugin = (name, action) => call("POST", "/api/plugins/my", { name, action });

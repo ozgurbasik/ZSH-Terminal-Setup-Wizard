@@ -8,7 +8,7 @@ export const store = reactive({
   warnings: [],
   toast: null,
   fatal: null,
-  screen: "path",
+  screen: "plugins",
 });
 
 let toastTimer = null;
@@ -34,7 +34,7 @@ api.hooks.onStale = async () => {
 };
 
 let seq = 0;
-async function refreshWarnings() {
+export async function refreshWarnings() {
   const mine = ++seq;
   if (!store.pending.length) { store.warnings = []; return; }
   try {
@@ -49,5 +49,23 @@ export function queue(op) {
 }
 export function unqueue(index) {
   store.pending.splice(index, 1);
+  refreshWarnings();
+}
+
+// Plugins: the list as it will be after saving (pending plugins.set wins).
+export function currentPlugins() {
+  for (let i = store.pending.length - 1; i >= 0; i--) {
+    if (store.pending[i].op === "plugins.set") return store.pending[i].names.slice();
+  }
+  return (store.state.plugins || []).slice();
+}
+
+export function setPlugins(names) {
+  const saved = store.state.plugins || [];
+  store.pending = store.pending.filter((c) => c.op !== "plugins.set");
+  const same = names.length === saved.length && names.every((n, i) => n === saved[i]);
+  if (!same || store.state.plugins === null) {
+    if (!(store.state.plugins === null && !names.length)) store.pending.push({ op: "plugins.set", names: names.slice() });
+  }
   refreshWarnings();
 }

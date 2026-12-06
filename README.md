@@ -52,17 +52,18 @@ computer.
 - **One-click restore** of any earlier backup.
 - **Symlinked dotfiles supported** — edits go to the real file; your link stays
   intact.
+- **Plugin marketplace** — turn oh-my-zsh plugins on and off and drag to reorder
+  them; browse curated essentials, all built-in plugins and 1,000+ community
+  plugins ranked by GitHub stars; read a "how it works" guide and the README for
+  each; install community plugins with one confirmed `git clone`; create your
+  own plugins in `~/.zsh-wizard/plugins/my`.
 - **Light and dark mode** — follows your system setting, with a switch in the
   sidebar; smooth, subtle animations that respect "reduce motion".
-- **Your existing setup at a glance** — detected plugins, prompt theme
-  (oh-my-posh or `ZSH_THEME`) and startup-art lines, plus the folders to save
-  your own art in.
+- **Your existing setup at a glance** — detected prompt theme (oh-my-posh or
+  `ZSH_THEME`) and startup-art lines, plus the folders to save your own art in.
 
 **On the roadmap** (in this order)
 
-- Plugin marketplace: turn plugins on and off, reorder them, and browse
-  essentials, built-in oh-my-zsh plugins and the most-starred community plugins,
-  each with a "how it works" guide
 - Startup art: pick and preview GIFs, images or text-art banners, with a
   "Get art" guide to good sites and where to save what you download
 - Visual oh-my-posh prompt theme editor with live preview
@@ -150,9 +151,10 @@ automatically when Chrome isn't installed.
 wizard/
   zshrc/        .zshrc engine: scanner, parser, editor, masking, locate
   storage.py    backups, secrets file, safe save
+  plugins/      plugin inventory, catalog, community list, install
   server/       FastAPI app and JSON API
 web/            browser UI (Vue 3, vendored — no build step)
-assets/         config template and bundled themes
+assets/         config template, bundled themes, plugin catalog
 tests/          pytest suite and .zshrc fixtures
 ```
 

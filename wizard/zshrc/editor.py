@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from wizard.zshrc.model import Line, ParsedZshrc
-from wizard.zshrc.parser import is_secret_name, parse, valid_alias_name
+from wizard.zshrc.parser import is_secret_name, parse, valid_alias_name, valid_plugin_name
 from wizard.zshrc.scanner import render
 
 START_MARKER = "# >>> zsh-wizard >>>"
@@ -28,6 +28,7 @@ RELOAD = "This item changed — reload"
 _ENV_NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _PATH_LINE_RE = re.compile(r"^(\s*)((?:export\s+)?PATH=)(.*?)\s*$")
 _PATH_VAR_RE = re.compile(r"\$(?:\{PATH\}|PATH(?![A-Za-z0-9_]))")
+_OMZ_SOURCE_RE = re.compile(r"""^\s*(?:source|\.)\s+["']?(?:\$ZSH|\$\{ZSH\})/oh-my-zsh\.sh["']?\s*(?:#.*)?$""")
 
 OVERRIDE_NAMES = {
     "ls", "cd", "rm", "cp", "mv", "cat", "git", "sudo", "grep", "find",
@@ -151,6 +152,7 @@ class _Editor:
         self.warnings: List[str] = []
         self.need_source = False
         self.added: List[object] = []  # _PathLine / _Item in insertion order
+        self.plugins_new: Optional[List[str]] = None
 
         # PATH lines and the id -> slot map (ids from the original parse).
         self.path_lines: Dict[int, _PathLine] = {}
@@ -234,10 +236,46 @@ class _Editor:
             "env.set": self._env_set,
             "env.remove": self._env_remove,
             "env.move_to_secrets": self._env_move_to_secrets,
+            "plugins.set": self._plugins_set,
         }.get(op)  # type: ignore[arg-type]
         if handler is None:
             raise ChangeError(f"Unknown change: {op!r}")
         handler(ch)
+
+    def _plugins_set(self, ch: dict) -> None:
+        names = ch.get("names")
+        if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+            raise ChangeError("Missing or invalid 'names'")
+        seen = set()
+        for n in names:
+            if not valid_plugin_name(n):
+                raise ChangeError(f"Invalid plugin name: {n!r}")
+            if n in seen:
+                raise ChangeError(f"Plugin listed twice: {n}")
+            seen.add(n)
+        self.plugins_new = list(names)
+
+    def _plugins_text(self) -> str:
+        names = self.plugins_new or []
+        pl = self.parsed.plugins
+        if pl is None or pl.start == pl.end:
+            return "plugins=(" + " ".join(names) + ")"
+        indent = "  "
+        for ln in self.lines[pl.start + 1: pl.end + 1]:
+            if ln.text.strip() and not ln.text.strip().startswith(")"):
+                indent = _indent(ln.text) or indent
+                break
+        body = "".join(self.newline + indent + n for n in names)
+        return "plugins=(" + body + self.newline + ")"
+
+    def _omz_source_index(self) -> int:
+        for ln in self.lines:
+            if ln.top_level and ln.foreign_block is None and _OMZ_SOURCE_RE.match(ln.text):
+                return ln.index
+        raise ChangeError(
+            "Your .zshrc doesn't load oh-my-zsh (no 'source $ZSH/oh-my-zsh.sh' line), "
+            "so plugins can't be turned on yet."
+        )
 
     def _path_add(self, ch: dict) -> None:
         value = _field(ch, "value")
@@ -354,6 +392,9 @@ class _Editor:
             same = [x for x in found if x.name == it.name]
             if not same or same[-1].value != it.value:
                 raise ChangeError(_unreadable(it.name))
+        if self.plugins_new is not None:
+            if reparsed.plugins is None or reparsed.plugins.names != self.plugins_new:
+                raise ChangeError(_unreadable("plugins"))
         values = {e.value for e in reparsed.path_entries}
         for obj in self.added:
             if isinstance(obj, _PathLine):
@@ -389,8 +430,19 @@ class _Editor:
     def render(self) -> bytes:
         out: List[Line] = []
         by_index: Dict[int, _Item] = {it.index: it for it in self.items if it.index is not None}
+        pl = self.parsed.plugins if self.plugins_new is not None else None
+        insert_plugins_at = (self._omz_source_index()
+                             if self.plugins_new is not None and pl is None else None)
         for ln in self.lines:
             text: Optional[str] = ln.text
+            if pl is not None and pl.start <= ln.index <= pl.end:
+                if ln.index == pl.start:
+                    end = self.lines[pl.end]
+                    out.append(Line(ln.index, self._plugins_text(), end.ending, ln.top_level,
+                                    ln.foreign_block, ln.in_wizard_block))
+                continue
+            if ln.index == insert_plugins_at:
+                out.append(Line(-1, self._plugins_text(), self.newline, True, None, False))
             if ln.index in self.path_lines:
                 if self.path_lines[ln.index].dirty:
                     text = self.path_lines[ln.index].render()

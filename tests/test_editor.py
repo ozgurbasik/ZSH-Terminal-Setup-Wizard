@@ -355,3 +355,59 @@ def test_path_add_relative_rejected(value):
 @pytest.mark.parametrize("value", ["/opt/x", "~", "~/bin", "$HOME/bin", "$GOPATH/bin"])
 def test_path_add_absolute_forms_accepted(value):
     ed(b"", [{"op": "path.add", "value": value, "position": "append"}])
+
+
+# --- plugins.set ------------------------------------------------------------
+
+def _ps(names):
+    return [{"op": "plugins.set", "names": names}]
+
+
+def test_plugins_set_single_line_in_place():
+    data = b"export ZSH=x\nplugins=(git docker)\nsource $ZSH/oh-my-zsh.sh\n"
+    r = ed(data, _ps(["git", "zsh-autosuggestions", "docker"]))
+    assert r.data == b"export ZSH=x\nplugins=(git zsh-autosuggestions docker)\nsource $ZSH/oh-my-zsh.sh\n"
+
+
+def test_plugins_set_multi_line_keeps_style_and_crlf():
+    data = b"plugins=(\r\n    git\r\n    docker\r\n)\r\nsource $ZSH/oh-my-zsh.sh\r\n"
+    r = ed(data, _ps(["docker", "sudo"]))
+    assert r.data == b"plugins=(\r\n    docker\r\n    sudo\r\n)\r\nsource $ZSH/oh-my-zsh.sh\r\n"
+
+
+def test_plugins_set_empty_list():
+    r = ed(b"plugins=(git)\n", _ps([]))
+    assert r.data == b"plugins=()\n"
+
+
+def test_plugins_set_inserts_before_omz_source_when_missing():
+    data = b'export ZSH="$HOME/.oh-my-zsh"\nsource "$ZSH/oh-my-zsh.sh"\nalias a=b\n'
+    r = ed(data, _ps(["git"]))
+    assert r.data == b'export ZSH="$HOME/.oh-my-zsh"\nplugins=(git)\nsource "$ZSH/oh-my-zsh.sh"\nalias a=b\n'
+    assert parse(r.data).plugins.names == ["git"]
+
+
+def test_plugins_set_without_omz_is_refused():
+    with pytest.raises(ChangeError, match="oh-my-zsh"):
+        ed(b"alias a=b\n", _ps(["git"]))
+
+
+@pytest.mark.parametrize("names", [["git", "git"], ["bad name"], ["a;rm"], ["$(x)"], "git", [1]])
+def test_plugins_set_rejects_bad_names(names):
+    with pytest.raises(ChangeError):
+        ed(b"plugins=(git)\n", [{"op": "plugins.set", "names": names}])
+
+
+def test_plugins_set_last_assignment_is_edited():
+    data = b"plugins=(a)\nplugins=(b)\n"
+    r = ed(data, _ps(["c"]))
+    assert r.data == b"plugins=(a)\nplugins=(c)\n"
+
+
+def test_plugins_set_on_author_fixture_round_trips():
+    data = (FIX / "author_sanitized.zsh").read_bytes()
+    names = parse(data).plugins.names
+    new = [n for n in names if n != "aws"] + ["zsh-autosuggestions"]
+    r = ed(data, _ps(new))
+    assert parse(r.data).plugins.names == new
+    assert r.data.count(b"\n") == data.count(b"\n")
