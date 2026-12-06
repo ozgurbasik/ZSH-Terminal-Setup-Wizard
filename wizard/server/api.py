@@ -17,6 +17,8 @@ from wizard.art import giphy as art_giphy
 from wizard.art import library as art_lib
 from wizard.art import settings as art_settings
 from wizard.art import textart
+from wizard.claude import connection as claude_conn
+from wizard.claude import settings as claude_settings
 from wizard.paths import WizardPaths
 from wizard.setup import checklist as setup_checklist
 from wizard.setup import platform as setup_platform
@@ -850,5 +852,83 @@ def build_router(
         if j is None:
             return _err(404, "No such install job.")
         return j.snapshot(max(0, since))
+
+    # --- Claude Code ---------------------------------------------------------------------
+
+    claude_catalog = claude_conn.load_catalog(repo_root)
+
+    def claude_state() -> dict:
+        data, _ = current(loc())
+        parsed = parse(data)
+        sp = claude_settings.settings_path(home, env)
+        st = claude_settings.read(sp)
+        sdata = st["data"] or {}
+        senv = sdata.get("env") if isinstance(sdata.get("env"), dict) else {}
+        return {
+            "installed": which_on_path("claude"),
+            "methods": claude_catalog["methods"], "pins": claude_catalog["pins"],
+            "permission_modes": claude_catalog["permission_modes"],
+            "connection": claude_conn.current(claude_catalog, parsed, read_secret_names(paths), senv),
+            "settings": {
+                "path": display_path(sp), "exists": st["exists"], "valid": st["valid"], "error": st["error"],
+                "hash": st["hash"], "summary": claude_settings.summary(st["data"], claude_catalog),
+                "text": claude_settings.masked_text(st["data"]) if st["data"] else "",
+            },
+        }
+
+    @router.get("/claude")
+    def claude_overview():
+        return claude_state()
+
+    @router.post("/claude/connection")
+    async def claude_connection(request: Request):
+        b = await body_of(request)
+        if b is None:
+            return _err(422, "Invalid request body")
+        data, _ = current(loc())
+        try:
+            ops = claude_conn.plan(claude_catalog, parse(data), read_secret_names(paths), b.get("method"),
+                                   b.get("values", {}))
+        except claude_conn.ConnectionError_ as e:
+            return _err(422, str(e))
+        return {"changes": ops}
+
+    def _settings_after(b: Optional[Dict[str, Any]]):
+        if b is None or not isinstance(b.get("changes"), dict):
+            return None, None, _err(422, "Invalid request body")
+        sp = claude_settings.settings_path(home, env)
+        st = claude_settings.read(sp)
+        if not st["valid"]:
+            return None, None, _err(422, f"{display_path(sp)} isn't valid JSON ({st['error']}), so the wizard "
+                                         "won't change it. Fix it by hand first.")
+        try:
+            after = claude_settings.apply(st["data"], b["changes"], claude_catalog)
+        except claude_settings.SettingsError as e:
+            return None, None, _err(422, str(e))
+        return st, after, None
+
+    @router.post("/claude/settings/preview")
+    async def claude_settings_preview(request: Request):
+        st, after, err = _settings_after(await body_of(request))
+        if err is not None:
+            return err
+        return {"diff": claude_settings.diff(st["data"], after), "changed": after != st["data"]}
+
+    @router.post("/claude/settings/save")
+    async def claude_settings_save(request: Request):
+        b = await body_of(request)
+        st, after, err = _settings_after(b)
+        if err is not None:
+            return err
+        if after == st["data"]:
+            return _err(422, "Nothing to change.")
+        sp = claude_settings.settings_path(home, env)
+        try:
+            bk = claude_settings.save(paths, sp, str(b.get("base_hash", "")), after)
+        except claude_settings.SettingsError as e:
+            return _err(409, str(e))
+        except OSError as e:
+            return _err(500, f"Couldn't write {display_path(sp)}: {e.strerror or e}")
+        return {"backup": display_path(bk) if bk else None, "state": claude_state()}
 
     return router

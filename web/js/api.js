@@ -99,3 +99,9 @@ export const setup = () => call("GET", "/api/setup");
 export const setupPlan = (ids) => call("POST", "/api/setup/plan", { ids });
 export const setupInstall = (body) => call("POST", "/api/setup/install", body);
 export const setupJob = (id, since) => call("GET", `/api/setup/job/${encodeURIComponent(id)}?` + q({ since: since || 0 }));
+
+// Claude Code
+export const claude = () => call("GET", "/api/claude");
+export const claudeConnection = (method, values) => call("POST", "/api/claude/connection", { method, values });
+export const claudeSettingsPreview = (changes) => call("POST", "/api/claude/settings/preview", { changes });
+export const claudeSettingsSave = (changes, base_hash) => call("POST", "/api/claude/settings/save", { changes, base_hash });

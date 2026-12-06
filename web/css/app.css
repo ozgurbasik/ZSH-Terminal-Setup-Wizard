@@ -519,6 +519,19 @@ button.mini, .mini { padding: 3px 9px; font-size: 12px; border-radius: 8px; }
 @keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 
 /* ---------- reduced motion ---------- */
+/* --- Claude Code ------------------------------------------------------------------ */
+.claude h2 { font-size: 16px; margin: 26px 0 6px; }
+.cmethods { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; margin-top: 12px; }
+.cmethods .radio { margin: 0; }
+.cdesc { display: block; margin-top: 3px; }
+.cfields { max-width: 640px; }
+.claude .actions { align-items: center; flex-wrap: wrap; }
+.cfields .field input, .csettings .field input, .csettings select { width: 100%; margin-top: 6px; }
+.cvar { font-size: 11px; color: var(--muted); margin-left: 8px; }
+.csettings { max-width: 640px; padding: 4px 16px 14px; }
+.cdiff, .cfile { max-width: 640px; font-size: 12px; }
+.cfile { white-space: pre-wrap; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
   .typed { width: auto; }

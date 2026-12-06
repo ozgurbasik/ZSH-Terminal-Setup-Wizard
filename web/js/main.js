@@ -4,6 +4,7 @@ import "./appearance.js";
 import ReviewDialog from "./components/ReviewDialog.js";
 import AppearanceSwitch from "./components/AppearanceSwitch.js";
 import SetupScreen from "./screens/SetupScreen.js";
+import ClaudeScreen from "./screens/ClaudeScreen.js";
 import PluginsScreen from "./screens/PluginsScreen.js";
 import ArtScreen from "./screens/ArtScreen.js";
 import ThemeScreen from "./screens/ThemeScreen.js";
@@ -16,6 +17,7 @@ import BackupsScreen from "./screens/BackupsScreen.js";
 const SECTIONS = [
   { title: "Get started", screens: [
     { id: "setup", label: "Setup", ico: "✓", comp: SetupScreen },
+    { id: "claude", label: "Claude Code", ico: "✳", comp: ClaudeScreen },
   ] },
   { title: "Look & feel", screens: [
     { id: "plugins", label: "Plugins", ico: "⧉", comp: PluginsScreen },

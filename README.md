@@ -52,7 +52,7 @@ computer.
 - **Aliases and environment variables** — add, edit and remove, with warnings
   when an alias overrides a common command.
 - **Secrets kept out of `.zshrc`** — API keys and tokens (`*_KEY`, `*_TOKEN`,
-  `*_SECRET`, `*PASSWORD*`) are stored in a private file (`chmod 600`) and are
+  `*_SECRET`, `*_TOKEN_*`, `*_SECRET_*`, `*PASSWORD*`) are stored in a private file (`chmod 600`) and are
   always masked in the UI.
 - **Your config stays yours** — lines the wizard doesn't fully understand
   (conditionals, functions, blocks managed by tools like conda) are shown
@@ -74,6 +74,13 @@ computer.
   and a "Get art" guide that links good GIF, pixel-art and ASCII-art sites and
   tells you which folder to save each kind in. An existing `chafa` line in your
   `.zshrc` can be imported and replaced.
+- **Claude Code** — see whether it's installed, choose how it connects
+  (Claude account, Anthropic API key, Amazon Bedrock, Google Vertex AI or
+  Microsoft Foundry) and only that option's fields are shown. The variables go
+  in your `.zshrc` through the usual review, with keys in the secrets file. Set
+  the default model, the permission mode and a "don't read `.env` files" rule
+  in `~/.claude/settings.json`: only those keys change, with a diff and a
+  backup first.
 - **Light and dark mode** — follows your system setting, with a switch in the
   sidebar; smooth, subtle animations that respect "reduce motion".
 - **Prompt theme editor** — a visual editor for oh-my-posh themes. Start from
@@ -89,7 +96,6 @@ computer.
 
 **On the roadmap** (in this order)
 
-- Claude Code setup: install, choose how you connect, and manage common settings
 - Export your whole setup as a portable `setup.sh` that recreates it on another
   machine
 
