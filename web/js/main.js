@@ -16,7 +16,7 @@ const SECTIONS = [
   { title: "Look & feel", screens: [
     { id: "plugins", label: "Plugins", ico: "⧉", comp: PluginsScreen },
     { id: "art", label: "Startup art", ico: "✦", comp: ArtScreen },
-    { id: "theme", label: "Prompt theme", ico: "❯", comp: ThemeScreen, soon: true },
+    { id: "theme", label: "Prompt theme", ico: "❯", comp: ThemeScreen },
   ] },
   { title: "Shell config", screens: [
     { id: "path", label: "PATH", ico: "⇢", comp: PathScreen },

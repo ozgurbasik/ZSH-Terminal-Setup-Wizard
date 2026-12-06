@@ -30,6 +30,9 @@ computer.
   <img src="docs/images/screenshot-plugins-light.png" alt="The Plugins screen in light mode" width="430">
   <img src="docs/images/screenshot-path-dark.png" alt="The PATH screen in dark mode" width="430">
 </p>
+<p align="center">
+  <img src="docs/images/screenshot-theme-light.png" alt="The prompt theme editor with a live preview" width="870">
+</p>
 
 ## Features
 
@@ -65,12 +68,19 @@ computer.
   `.zshrc` can be imported and replaced.
 - **Light and dark mode** — follows your system setting, with a switch in the
   sidebar; smooth, subtle animations that respect "reduce motion".
-- **Your prompt at a glance** — the detected prompt theme (oh-my-posh or
-  `ZSH_THEME`).
+- **Prompt theme editor** — a visual editor for oh-my-posh themes. Start from
+  your current theme, a bundled one, any of the themes that come with
+  oh-my-posh, or an imported `.omp.json`. Click a segment in the live preview
+  to change its colors, shape (arrow, rounded, text only), caps and text; drag
+  segments to reorder them or move them between lines; add segments such as
+  git, time, Python or battery; switch layout and prompt symbol. A second
+  preview is drawn by oh-my-posh itself, so it matches your terminal. A JSON
+  tab, undo/redo, and unknown fields are always kept. Save as a new theme or
+  update yours (with a backup), then switch your prompt to it through the
+  usual reviewed `.zshrc` change. It also checks for a Nerd Font.
 
 **On the roadmap** (in this order)
 
-- Visual oh-my-posh prompt theme editor with live preview
 - Setup checklist: detect and install zsh, oh-my-zsh, oh-my-posh, Nerd Fonts and
   tools (Homebrew / apt), with every command shown before it runs
 - Claude Code setup: install, choose how you connect, and manage common settings
@@ -173,4 +183,7 @@ line it isn't sure about, but must never edit one it misunderstands.
 
 [MIT](LICENSE). Bundled theme `clean-detailed.omp.json` is from the
 [oh-my-posh](https://github.com/JanDeDobbeleer/oh-my-posh) theme collection
-(MIT) — see [assets/themes/CREDITS.md](assets/themes/CREDITS.md).
+(MIT) — see [assets/themes/CREDITS.md](assets/themes/CREDITS.md). The editor
+shows icons with the Symbols Nerd Font from
+[Nerd Fonts](https://github.com/ryanoasis/nerd-fonts) (MIT), bundled in
+`web/fonts/` with its license.
