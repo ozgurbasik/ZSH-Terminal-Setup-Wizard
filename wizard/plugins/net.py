@@ -23,15 +23,15 @@ def _context() -> ssl.SSLContext:
         return ssl.create_default_context()
 
 
-def fetch(url: str, timeout: float = 15.0, accept: str = "*/*") -> bytes:
+def fetch(url: str, timeout: float = 15.0, accept: str = "*/*", max_bytes: int = MAX_BYTES) -> bytes:
     if not url.startswith("https://"):
         raise FetchError("only https URLs are fetched")
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": accept})
     try:
         with urllib.request.urlopen(req, timeout=timeout, context=_context()) as r:
-            data = r.read(MAX_BYTES + 1)
+            data = r.read(max_bytes + 1)
     except Exception as e:  # URLError, HTTPError, timeouts, SSL errors
         raise FetchError(str(getattr(e, "reason", e))) from e
-    if len(data) > MAX_BYTES:
+    if len(data) > max_bytes:
         raise FetchError("response too large")
     return data

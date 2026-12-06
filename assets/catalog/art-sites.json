@@ -1,0 +1,32 @@
+{
+  "giphy_key_url": "https://developers.giphy.com/dashboard/",
+  "columns": [
+    {
+      "kind": "gif", "title": "Animated GIFs", "icon": "🎞",
+      "tip": "Small, looping GIFs (under 2 MB, roughly square) look best. Right-click → Save image as…",
+      "sites": [
+        {"name": "Giphy", "url": "https://giphy.com", "note": "Huge GIF library. You can also search it right here with a free API key, or paste a Giphy link."},
+        {"name": "Tenor", "url": "https://tenor.com", "note": "Reaction GIFs and loops."},
+        {"name": "Pixilart", "url": "https://www.pixilart.com/gallery", "note": "Pixel-art animations made by the community."}
+      ]
+    },
+    {
+      "kind": "image", "title": "Images & pixel art", "icon": "🖼",
+      "tip": "PNG or JPG. Terminals without picture support draw it with colored blocks.",
+      "sites": [
+        {"name": "OpenGameArt", "url": "https://opengameart.org", "note": "Free pixel-art sprites with clear licenses."},
+        {"name": "itch.io free pixel-art assets", "url": "https://itch.io/game-assets/free/tag-pixel-art", "note": "Pixel-art packs, many free."},
+        {"name": "Lospec gallery", "url": "https://lospec.com/gallery", "note": "Pixel art, palettes and tutorials."}
+      ]
+    },
+    {
+      "kind": "text", "title": "Text & ASCII art", "icon": "🔤",
+      "tip": "Save as a .txt file. Works in every terminal and adds no startup time.",
+      "sites": [
+        {"name": "TAAG: Text to ASCII Art Generator", "url": "https://patorjk.com/software/taag/", "note": "Type your name and pick a big banner font."},
+        {"name": "ASCII Art Archive", "url": "https://www.asciiart.eu", "note": "Thousands of ready-made ASCII pictures."},
+        {"name": "16colo.rs", "url": "https://16colo.rs", "note": "Archive of colorful ANSI art."}
+      ]
+    }
+  ]
+}

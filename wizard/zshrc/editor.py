@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 from wizard.zshrc.model import Line, ParsedZshrc
-from wizard.zshrc.parser import is_secret_name, parse, valid_alias_name, valid_plugin_name
+from wizard.zshrc.parser import ART_CMD_RE, ART_LINE, is_secret_name, parse, valid_alias_name, valid_plugin_name
 from wizard.zshrc.scanner import render
 
 START_MARKER = "# >>> zsh-wizard >>>"
@@ -153,6 +153,8 @@ class _Editor:
         self.need_source = False
         self.added: List[object] = []  # _PathLine / _Item in insertion order
         self.plugins_new: Optional[List[str]] = None
+        self.art_on: Optional[bool] = None
+        self.art_replace: set = set()
 
         # PATH lines and the id -> slot map (ids from the original parse).
         self.path_lines: Dict[int, _PathLine] = {}
@@ -237,6 +239,8 @@ class _Editor:
             "env.remove": self._env_remove,
             "env.move_to_secrets": self._env_move_to_secrets,
             "plugins.set": self._plugins_set,
+            "startup_art.on": self._art_enable,
+            "startup_art.off": self._art_disable,
         }.get(op)  # type: ignore[arg-type]
         if handler is None:
             raise ChangeError(f"Unknown change: {op!r}")
@@ -254,6 +258,28 @@ class _Editor:
                 raise ChangeError(f"Plugin listed twice: {n}")
             seen.add(n)
         self.plugins_new = list(names)
+
+    def _art_enable(self, ch: dict) -> None:
+        replace = ch.get("replace", [])
+        if not isinstance(replace, list) or not all(isinstance(i, int) and not isinstance(i, bool) for i in replace):
+            raise ChangeError("Missing or invalid 'replace'")
+        for i in replace:
+            if not 0 <= i < len(self.lines):
+                raise ChangeError(RELOAD)
+            ln = self.lines[i]
+            t = ln.text.strip()
+            if (not ln.top_level or ln.foreign_block is not None or t.startswith("#")
+                    or not ART_CMD_RE.search(ln.text)):
+                raise ChangeError("That startup line can't be replaced automatically. Edit it by hand.")
+            self.art_replace.add(i)
+        if self.art_on is not True and not self.parsed.art_lines:
+            self.added.append(_Raw(ART_LINE))
+        self.art_on = True
+
+    def _art_disable(self, ch: dict) -> None:
+        self.added = [o for o in self.added if not (isinstance(o, _Raw) and o.text == ART_LINE)]
+        self.art_replace.clear()
+        self.art_on = False
 
     def _plugins_text(self) -> str:
         names = self.plugins_new or []
@@ -392,6 +418,8 @@ class _Editor:
             same = [x for x in found if x.name == it.name]
             if not same or same[-1].value != it.value:
                 raise ChangeError(_unreadable(it.name))
+        if self.art_on is not None and bool(reparsed.art_lines) != self.art_on:
+            raise ChangeError(_unreadable("startup art"))
         if self.plugins_new is not None:
             if reparsed.plugins is None or reparsed.plugins.names != self.plugins_new:
                 raise ChangeError(_unreadable("plugins"))
@@ -441,6 +469,10 @@ class _Editor:
                     out.append(Line(ln.index, self._plugins_text(), end.ending, ln.top_level,
                                     ln.foreign_block, ln.in_wizard_block))
                 continue
+            if ln.index in self.art_replace:
+                text = "# [zsh-wizard: replaced by startup art] " + ln.text
+            elif self.art_on is False and ln.index in self.parsed.art_lines:
+                continue
             if ln.index == insert_plugins_at:
                 out.append(Line(-1, self._plugins_text(), self.newline, True, None, False))
             if ln.index in self.path_lines:
@@ -489,6 +521,16 @@ class _Editor:
         out.extend(_new(t, nl) for t in new_texts)
         out.append(_new(END_MARKER, nl))
         return render(out)
+
+
+class _Raw:
+    """A fixed new line for the wizard block."""
+
+    def __init__(self, text: str) -> None:
+        self.text = text
+
+    def render(self) -> str:
+        return self.text
 
 
 def _unreadable(name: str) -> str:

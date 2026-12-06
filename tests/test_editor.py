@@ -411,3 +411,44 @@ def test_plugins_set_on_author_fixture_round_trips():
     r = ed(data, _ps(new))
     assert parse(r.data).plugins.names == new
     assert r.data.count(b"\n") == data.count(b"\n")
+
+
+# --- startup art --------------------------------------------------------------
+
+ART = b'[ -f "$HOME/.zsh-wizard/scripts/startup-art.zsh" ] && source "$HOME/.zsh-wizard/scripts/startup-art.zsh"'
+
+
+def test_art_on_adds_line_to_wizard_block_once():
+    r = ed(b"alias a=b\n", [{"op": "startup_art.on"}, {"op": "startup_art.on"}])
+    assert r.data.count(ART) == 1
+    assert r.data.endswith(ART + b"\n# <<< zsh-wizard <<<\n")
+    p = parse(r.data)
+    assert p.art_lines and all(ART.decode() not in o.text for o in p.other)
+
+
+def test_art_on_is_noop_when_present_and_off_removes():
+    data = b"alias a=b\n" + ART + b"\n"
+    assert ed(data, [{"op": "startup_art.on"}]).data == data
+    assert ed(data, [{"op": "startup_art.off"}]).data == b"alias a=b\n"
+
+
+def test_art_on_replaces_existing_chafa_line_by_commenting():
+    data = b"export ZSH=x\nchafa --duration=3 $HOME/art/t.gif\n"
+    r = ed(data, [{"op": "startup_art.on", "replace": [1]}])
+    assert b"# [zsh-wizard: replaced by startup art] chafa --duration=3 $HOME/art/t.gif\n" in r.data
+    assert ART in r.data
+
+
+@pytest.mark.parametrize("data,idx", [
+    (b"alias a=b\n", 0),                       # not an art line
+    (b"# chafa x.gif\n", 0),                    # already a comment
+    (b"if true; then\n  chafa x.gif\nfi\n", 1),  # not top level
+    (b"chafa x.gif\n", 5),                      # out of range
+])
+def test_art_replace_rejects_unsafe_lines(data, idx):
+    with pytest.raises(ChangeError):
+        ed(data, [{"op": "startup_art.on", "replace": [idx]}])
+
+
+def test_art_on_then_off_in_same_batch():
+    assert ed(b"alias a=b\n", [{"op": "startup_art.on"}, {"op": "startup_art.off"}]).data == b"alias a=b\n"

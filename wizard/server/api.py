@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import dataclasses
+import json
+import re
 import shlex
 import shutil
 from pathlib import Path
@@ -8,7 +10,12 @@ from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse as _JSONResponse
+from fastapi.responses import Response
 
+from wizard.art import giphy as art_giphy
+from wizard.art import library as art_lib
+from wizard.art import settings as art_settings
+from wizard.art import textart
 from wizard.paths import WizardPaths
 from wizard.plugins import community as plugin_community
 from wizard.plugins import install as plugin_install
@@ -29,11 +36,12 @@ from wizard.storage import (
     secret_changes,
     snapshot_secrets,
     write_secrets,
+    _read_secrets,
 )
 from wizard.zshrc.editor import ChangeError, apply_changes
 from wizard.zshrc.locate import ZshrcLocation, locate_zshrc, login_files
 from wizard.zshrc.masking import mask_text, mask_value, masked_diff
-from wizard.zshrc.parser import effective_path_order, parse, path_exists
+from wizard.zshrc.parser import ART_CMD_RE, effective_path_order, parse, path_exists
 
 
 def _clean(o: Any) -> Any:
@@ -425,5 +433,179 @@ def build_router(
         except OSError as e:
             return _err(500, f"Failed: {e.strerror or e}")
         return {"dest": display_path(Path(r["dest"])), "link": display_path(Path(r["link"]))}
+
+    # --- startup art -------------------------------------------------------------
+
+    art_sites = json.loads((repo_root / "assets" / "catalog" / "art-sites.json").read_text())
+    _MEDIA_TYPES = {".gif": "image/gif", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp",
+                    ".txt": "text/plain; charset=utf-8"}
+    _ART_FILE_RE = re.compile(r"""(?:^|\s)["']?((?:~|\$HOME|\$\{HOME\}|/)[^\s"']*\.(?:gif|png|jpe?g|webp|txt|ans|asc))["']?""", re.I)
+
+    def _expand_home(v: str) -> Optional[Path]:
+        v = re.sub(r"^(~|\$HOME|\$\{HOME\})(?=/)", str(home), v)
+        return Path(v) if v.startswith("/") and "$" not in v else None
+
+    def art_lines(p) -> List[Dict[str, Any]]:
+        out = []
+        for ln in p.scanned.lines:
+            t = ln.text.strip()
+            if (not ln.top_level or ln.foreign_block is not None or t.startswith("#")
+                    or ln.index in p.art_lines or not ART_CMD_RE.search(ln.text)):
+                continue
+            m = _ART_FILE_RE.search(ln.text)
+            f = _expand_home(m.group(1)) if m else None
+            out.append({"index": ln.index, "text": mask_text(ln.text),
+                        "file": f.name if f else None, "file_exists": bool(f and f.is_file())})
+        return out
+
+    @router.get("/art")
+    def art_overview():
+        data, _ = current(loc())
+        p = parse(data)
+        return {
+            "library": art_lib.listing(paths),
+            "settings": art_settings.load(paths),
+            "enabled": bool(p.art_lines),
+            "existing": art_lines(p),
+            "terminal": art_settings.terminal_info(env, which),
+            "folders": {"gif": display_path(paths.art_gifs), "image": display_path(paths.art_images),
+                        "text": display_path(paths.art_text)},
+            "sites": art_sites,
+            "fonts": textart.FONTS,
+            "colors": textart.COLORS,
+            "giphy_key": art_giphy.KEY_NAME in read_secret_names(paths),
+        }
+
+    @router.get("/art/file")
+    def art_file(kind: str = "", name: str = ""):
+        try:
+            f = art_lib.resolve(paths, kind, name)
+        except art_lib.ArtError as e:
+            return _err(404, str(e))
+        return Response(f.read_bytes(), media_type=_MEDIA_TYPES.get(f.suffix.lower(), "application/octet-stream"),
+                        headers={"Cache-Control": "no-store", "X-Content-Type-Options": "nosniff"})
+
+    @router.post("/art/upload")
+    async def art_upload(request: Request, kind: str = "", name: str = ""):
+        size = request.headers.get("content-length")
+        if size and size.isdigit() and int(size) > art_lib.MAX_MEDIA:
+            return _err(413, "That file is larger than 20 MB.")
+        data = await request.body()
+        if not data:
+            return _err(422, "The file is empty.")
+        try:
+            k, n = art_lib.save_bytes(paths, data, name, kind or None)
+        except art_lib.ArtError as e:
+            return _err(422, str(e))
+        return {"kind": k, "name": n}
+
+    @router.post("/art/download")
+    async def art_download(request: Request):
+        b = await body_of(request)
+        if b is None or not isinstance(b.get("url"), str):
+            return _err(422, "Invalid request body")
+        url = art_giphy.media_url(b["url"])
+        if not url.startswith("https://") or len(url) > 2000:
+            return _err(422, "Paste a link that starts with https://")
+        try:
+            data = fetch(url, timeout=30, max_bytes=art_lib.MAX_MEDIA)
+        except FetchError as e:
+            return _err(502, f"Couldn't download that link ({e}).")
+        base = url.split("?", 1)[0].rstrip("/").rsplit("/", 1)[-1] or "download"
+        if "giphy.com" in url:
+            base = "giphy-" + base
+        try:
+            k, n = art_lib.save_bytes(paths, data, base, "text" if base.lower().endswith(".txt") else None)
+        except art_lib.ArtError as e:
+            return _err(422, f"{e} (Use a direct link to the file, not to a web page.)")
+        return {"kind": k, "name": n}
+
+    @router.post("/art/import")
+    async def art_import(request: Request):
+        b = await body_of(request)
+        if b is None or not isinstance(b.get("index"), int):
+            return _err(422, "Invalid request body")
+        data, _ = current(loc())
+        match = [x for x in art_lines(parse(data)) if x["index"] == b["index"]]
+        if not match:
+            return _err(409, "That line changed. Reload and try again.")
+        m = _ART_FILE_RE.search(parse(data).scanned.lines[b["index"]].text)
+        f = _expand_home(m.group(1)) if m else None
+        if f is None or not f.is_file():
+            return _err(422, "The file in that line wasn't found.")
+        if f.stat().st_size > art_lib.MAX_MEDIA:
+            return _err(422, "That file is larger than 20 MB.")
+        try:
+            k, n = art_lib.save_bytes(paths, f.read_bytes(), f.name, "text" if f.suffix.lower() in (".txt", ".ans", ".asc") else None)
+        except art_lib.ArtError as e:
+            return _err(422, str(e))
+        return {"kind": k, "name": n}
+
+    @router.post("/art/delete")
+    async def art_delete(request: Request):
+        b = await body_of(request)
+        if b is None or not isinstance(b.get("kind"), str) or not isinstance(b.get("name"), str):
+            return _err(422, "Invalid request body")
+        s = art_settings.load(paths)
+        if s["kind"] == b["kind"] and s["file"] == b["name"]:
+            return _err(422, "This is your current startup art. Pick another one first.")
+        try:
+            art_lib.delete(paths, b["kind"], b["name"])
+        except art_lib.ArtError as e:
+            return _err(404, str(e))
+        return {"ok": True}
+
+    @router.post("/art/settings")
+    async def art_save_settings(request: Request):
+        b = await body_of(request)
+        if b is None:
+            return _err(422, "Invalid request body")
+        try:
+            return {"settings": art_settings.save(paths, b, home, repo_root)}
+        except art_lib.ArtError as e:
+            return _err(422, str(e))
+        except OSError as e:
+            return _err(500, f"Couldn't save the settings ({e.strerror or e}).")
+
+    @router.post("/art/text")
+    async def art_text(request: Request):
+        b = await body_of(request)
+        if b is None or not isinstance(b.get("text"), str):
+            return _err(422, "Invalid request body")
+        try:
+            art = textart.render(b["text"], str(b.get("font", "ansi_shadow")), str(b.get("color", "none")),
+                                 b.get("hex") if isinstance(b.get("hex"), str) else None)
+        except textart.TextArtError as e:
+            return _err(422, str(e))
+        out: Dict[str, Any] = {"art": art}
+        if b.get("save"):
+            name = b.get("name") if isinstance(b.get("name"), str) and b.get("name") else b["text"]
+            k, n = art_lib.save_bytes(paths, art.encode("utf-8"), name + ".txt", "text")
+            out.update(kind=k, name=n)
+        return out
+
+    @router.post("/art/giphy/key")
+    async def giphy_key(request: Request):
+        b = await body_of(request)
+        if b is None:
+            return _err(422, "Invalid request body")
+        key = b.get("key")
+        if key is not None and not art_giphy.valid_key(key):
+            return _err(422, "That doesn't look like a Giphy API key.")
+        try:
+            write_secrets(paths, {art_giphy.KEY_NAME: key})
+        except (OSError, ValueError) as e:
+            return _err(500, "Couldn't save the key.")
+        return {"giphy_key": key is not None}
+
+    @router.get("/art/giphy/search")
+    def giphy_search(q: str = "", offset: int = 0):
+        key = _read_secrets(paths).get(art_giphy.KEY_NAME)
+        if not key:
+            return _err(422, "Add your free Giphy API key first.")
+        try:
+            return art_giphy.search(key, q, offset, fetch)
+        except FetchError as e:
+            return _err(502, str(e))
 
     return router
