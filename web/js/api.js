@@ -53,3 +53,36 @@ export const githubStats = (repo) => call("GET", "/api/plugins/github?" + q({ re
 export const installPlugin = (name, repo, dryRun) => call("POST", "/api/plugins/install", { name, repo, dry_run: !!dryRun });
 export const uninstallPlugin = (name) => call("POST", "/api/plugins/uninstall", { name });
 export const myPlugin = (name, action) => call("POST", "/api/plugins/my", { name, action });
+
+// --- startup art ---
+async function raw(method, url, body, headers) {
+  const res = await fetch(url, { method, body, headers: { "X-Wizard-Token": token, ...(headers || {}) } });
+  if (res.status === 401) hooks.onExpired();
+  if (!res.ok) {
+    let data = null;
+    try { data = await res.json(); } catch (e) { /* not JSON */ }
+    throw new ApiError(res.status, data);
+  }
+  return res;
+}
+const blobCache = new Map();
+export const art = () => call("GET", "/api/art");
+export async function artBlobUrl(kind, name, mtime) {
+  const k = `${kind}/${name}/${mtime || ""}`;
+  if (!blobCache.has(k)) {
+    const p = raw("GET", "/api/art/file?" + q({ kind, name })).then((r) => r.blob()).then((b) => URL.createObjectURL(b));
+    blobCache.set(k, p);
+    p.catch(() => blobCache.delete(k));
+  }
+  return blobCache.get(k);
+}
+export const artText = (name) => raw("GET", "/api/art/file?" + q({ kind: "text", name })).then((r) => r.text());
+export const uploadArt = (file, kind) =>
+  raw("POST", "/api/art/upload?" + q({ kind: kind || "", name: file.name }), file, { "Content-Type": "application/octet-stream" }).then((r) => r.json());
+export const downloadArt = (url) => call("POST", "/api/art/download", { url });
+export const importArt = (index) => call("POST", "/api/art/import", { index });
+export const deleteArt = (kind, name) => call("POST", "/api/art/delete", { kind, name });
+export const saveArtSettings = (s) => call("POST", "/api/art/settings", s);
+export const textArt = (body) => call("POST", "/api/art/text", body);
+export const giphyKey = (key) => call("POST", "/api/art/giphy/key", { key });
+export const giphySearch = (query, offset) => call("GET", "/api/art/giphy/search?" + q({ q: query, offset: offset || 0 }));

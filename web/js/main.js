@@ -15,7 +15,7 @@ import BackupsScreen from "./screens/BackupsScreen.js";
 const SECTIONS = [
   { title: "Look & feel", screens: [
     { id: "plugins", label: "Plugins", ico: "⧉", comp: PluginsScreen },
-    { id: "art", label: "Startup art", ico: "✦", comp: ArtScreen, soon: true },
+    { id: "art", label: "Startup art", ico: "✦", comp: ArtScreen },
     { id: "theme", label: "Prompt theme", ico: "❯", comp: ThemeScreen, soon: true },
   ] },
   { title: "Shell config", screens: [
