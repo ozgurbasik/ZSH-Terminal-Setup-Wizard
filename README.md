@@ -81,6 +81,12 @@ computer.
   the default model, the permission mode and a "don't read `.env` files" rule
   in `~/.claude/settings.json`: only those keys change, with a diff and a
   backup first.
+- **Export `setup.sh`** — download one readable file that recreates your setup
+  on another Mac or Debian/Ubuntu/WSL machine: programs, plugins, PATH,
+  aliases, environment, prompt theme, startup art and Claude settings. It shows
+  the differences first (`--dry-run`), adds to what's already there (or matches
+  exactly with `--replace`), backs everything up, and checks the result with
+  `zsh -n`. Secrets are never put in the file; it asks for them when it runs.
 - **Light and dark mode** — follows your system setting, with a switch in the
   sidebar; smooth, subtle animations that respect "reduce motion".
 - **Prompt theme editor** — a visual editor for oh-my-posh themes. Start from
@@ -93,11 +99,6 @@ computer.
   tab, undo/redo, and unknown fields are always kept. Save as a new theme or
   update yours (with a backup), then switch your prompt to it through the
   usual reviewed `.zshrc` change. It also checks for a Nerd Font.
-
-**On the roadmap** (in this order)
-
-- Export your whole setup as a portable `setup.sh` that recreates it on another
-  machine
 
 See the [design document](docs/superpowers/specs/2026-12-05-zsh-setup-wizard-design.md)
 for the full picture.

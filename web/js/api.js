@@ -105,3 +105,7 @@ export const claude = () => call("GET", "/api/claude");
 export const claudeConnection = (method, values) => call("POST", "/api/claude/connection", { method, values });
 export const claudeSettingsPreview = (changes) => call("POST", "/api/claude/settings/preview", { changes });
 export const claudeSettingsSave = (changes, base_hash) => call("POST", "/api/claude/settings/save", { changes, base_hash });
+
+// Export
+export const exportSummary = () => call("GET", "/api/export");
+export const exportScript = () => raw("POST", "/api/export/setup.sh");

@@ -73,6 +73,21 @@ class Checklist:
             which = lambda n: shutil.which(n, path=os.pathsep.join(platform.search_path))  # noqa: E731
         self.which = which
         self.by_id = {i["id"]: i for i in catalog["items"]}
+        self._omz: Optional[OmzDirs] = None
+        self._inv = None
+
+    def _omz_dirs(self) -> OmzDirs:
+        if self._omz is None:  # one Checklist per request: scan once, not once per row
+            self._omz = self.omz()
+        return self._omz
+
+    def _installed_plugin(self, name: str) -> bool:
+        o = self._omz_dirs()
+        if not o.installed:
+            return False
+        if self._inv is None:
+            self._inv = scan(self.paths, o)
+        return self._inv.installed(name)
 
     # --- detection ---------------------------------------------------------------
 
@@ -83,15 +98,13 @@ class Checklist:
             sh = login_shell(self.user_shell)
             return {"installed": os.path.basename(sh) == "zsh", "detail": sh or "unknown"}
         if sp == "oh_my_zsh":
-            o = self.omz()
+            o = self._omz_dirs()
             return {"installed": o.installed, "detail": str(o.zsh) if o.installed else ""}
         if sp == "nerd_font":
             fonts = nerd_fonts(self.home)
             return {"installed": bool(fonts), "detail": ", ".join(fonts[:2])}
         if sp == "plugin":
-            o = self.omz()
-            ok = o.installed and scan(self.paths, o).installed(d["name"])
-            return {"installed": bool(ok), "detail": ""}
+            return {"installed": self._installed_plugin(d["name"]), "detail": ""}
         for name in d.get("cmd", []):
             p = self.which(name)
             if p:
@@ -150,7 +163,7 @@ class Checklist:
             cmd = f"test -x {zq} && {{ grep -qxF {zq} /etc/shells || echo {zq} >> /etc/shells; }} && chsh -s {zq} {uq}"
             return [Step(item["id"], "sudo bash -c " + shlex.quote(cmd), cmd, sudo=True)]
         if "plugin" in entry:
-            o = self.omz()
+            o = self._omz_dirs()
             dest = (o.custom / "plugins" / item["id"]) if o.custom else Path("$ZSH_CUSTOM/plugins") / item["id"]
             clone = shlex.join(clone_command(entry["plugin"], self.paths.plugins_community / item["id"]))
             return [Step(item["id"], f"{clone}  (then linked into {dest})",
