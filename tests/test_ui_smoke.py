@@ -111,10 +111,13 @@ def test_plugins_marketplace_renders(server, tmp_path):
     assert "oh-my-zsh wasn't found" in out  # the smoke home has no oh-my-zsh
 
 
-def test_theme_screen_shows_omp_config(server, tmp_path):
+def test_theme_editor_renders(server, tmp_path):
     out = dom(server, tmp_path, "theme")
-    assert "clean-detailed.omp.json" in out
-    assert "commented out" in out  # ZSH_THEME is commented in the fixture
+    assert "clean-detailed.omp.json" in out  # the fixture's oh-my-posh theme (line commented out)
+    assert "Live preview" in out and "Theme-wide" in out and "Add segment" in out
+    assert "Sunset powerline" in out and "Rounded pills" in out  # bundled gallery
+    assert 'class="tseg' in out  # the quick preview drew segments
+    assert "Short old prompts" in out
 
 
 def test_art_screen_renders_library_and_detected_line(server, tmp_path):

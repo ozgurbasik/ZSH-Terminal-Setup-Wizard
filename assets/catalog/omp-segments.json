@@ -1,0 +1,723 @@
+{
+  "note": "Segment types offered by the theme editor's Add segment picker. Defaults are the wizard's own.",
+  "segments": [
+    {
+      "type": "os",
+      "label": "OS icon",
+      "icon": "",
+      "group": "Basics",
+      "desc": "The logo of your operating system (Apple, Ubuntu, Windows…).",
+      "segment": {
+        "type": "os",
+        "style": "powerline",
+        "foreground": "#1f2937",
+        "background": "#e5e7eb",
+        "template": " {{ .Icon }} ",
+        "powerline_symbol": "",
+        "properties": {
+          "macos": "",
+          "ubuntu": "",
+          "windows": "",
+          "linux": ""
+        }
+      },
+      "placeholders": [
+        [
+          ".Icon",
+          "the OS logo"
+        ],
+        [
+          ".OS",
+          "OS name, e.g. darwin"
+        ],
+        [
+          ".WSL",
+          "true inside WSL"
+        ]
+      ],
+      "sample": {
+        "Icon": "",
+        "OS": "darwin",
+        "WSL": false
+      }
+    },
+    {
+      "type": "session",
+      "label": "User & host",
+      "icon": "",
+      "group": "Basics",
+      "desc": "Your user name, and the computer name when you're connected over SSH.",
+      "segment": {
+        "type": "session",
+        "style": "powerline",
+        "foreground": "#0f172a",
+        "background": "#bae6fd",
+        "template": " {{ if .SSHSession }} {{ end }}{{ .UserName }} ",
+        "powerline_symbol": ""
+      },
+      "placeholders": [
+        [
+          ".UserName",
+          "your user name"
+        ],
+        [
+          ".HostName",
+          "computer name"
+        ],
+        [
+          ".SSHSession",
+          "true over SSH"
+        ],
+        [
+          ".Root",
+          "true as root"
+        ]
+      ],
+      "sample": {
+        "UserName": "you",
+        "HostName": "macbook",
+        "SSHSession": false,
+        "Root": false
+      }
+    },
+    {
+      "type": "path",
+      "label": "Folder",
+      "icon": "",
+      "group": "Basics",
+      "desc": "The folder you are in. Can be shortened in many ways (see the 'style' property).",
+      "segment": {
+        "type": "path",
+        "style": "powerline",
+        "foreground": "#064e3b",
+        "background": "#a7f3d0",
+        "template": "  {{ .Path }} ",
+        "powerline_symbol": "",
+        "properties": {
+          "style": "agnoster_short",
+          "max_depth": 3,
+          "home_icon": "~"
+        }
+      },
+      "placeholders": [
+        [
+          ".Path",
+          "the folder, shortened by 'style'"
+        ],
+        [
+          ".Folder",
+          "just the folder name"
+        ],
+        [
+          ".Location",
+          "the full path"
+        ]
+      ],
+      "sample": {
+        "Path": "~/my-project",
+        "Folder": "my-project",
+        "Location": "~/my-project"
+      }
+    },
+    {
+      "type": "git",
+      "label": "Git",
+      "icon": "",
+      "group": "Git & folders",
+      "desc": "Branch name and what changed in the repo: staged, modified, ahead or behind.",
+      "segment": {
+        "type": "git",
+        "style": "powerline",
+        "foreground": "#2e1065",
+        "background": "#c4b5fd",
+        "template": " {{ .HEAD }}{{ if .Working.Changed }}  {{ .Working.String }}{{ end }}{{ if .Staging.Changed }}  {{ .Staging.String }}{{ end }} ",
+        "powerline_symbol": "",
+        "properties": {
+          "branch_icon": " ",
+          "fetch_status": true,
+          "fetch_upstream_icon": false
+        }
+      },
+      "placeholders": [
+        [
+          ".HEAD",
+          "branch (with icon)"
+        ],
+        [
+          ".Working.String",
+          "unstaged changes"
+        ],
+        [
+          ".Staging.String",
+          "staged changes"
+        ],
+        [
+          ".BranchStatus",
+          "ahead / behind"
+        ],
+        [
+          ".UpstreamIcon",
+          "GitHub/GitLab icon"
+        ],
+        [
+          ".StashCount",
+          "number of stashes"
+        ]
+      ],
+      "sample": {
+        "HEAD": " main",
+        "Working": {
+          "Changed": true,
+          "String": "~2"
+        },
+        "Staging": {
+          "Changed": false,
+          "String": ""
+        },
+        "BranchStatus": "↑1",
+        "UpstreamIcon": " ",
+        "StashCount": 0
+      }
+    },
+    {
+      "type": "time",
+      "label": "Clock",
+      "icon": "",
+      "group": "Basics",
+      "desc": "The current time. Change 'time_format' (Go layout: 15:04 = 24h, 3:04PM = 12h).",
+      "segment": {
+        "type": "time",
+        "style": "powerline",
+        "foreground": "#0c4a6e",
+        "background": "#bae6fd",
+        "template": "  {{ .CurrentDate | date .Format }} ",
+        "powerline_symbol": "",
+        "properties": {
+          "time_format": "15:04"
+        }
+      },
+      "placeholders": [
+        [
+          ".CurrentDate | date .Format",
+          "the time, formatted"
+        ]
+      ],
+      "sample": {
+        "CurrentDate": "14:05",
+        "Format": "15:04"
+      }
+    },
+    {
+      "type": "executiontime",
+      "label": "Command time",
+      "icon": "",
+      "group": "Basics",
+      "desc": "How long the last command took. Hidden below 'threshold' milliseconds.",
+      "segment": {
+        "type": "executiontime",
+        "style": "powerline",
+        "foreground": "#111827",
+        "background": "#fde68a",
+        "template": "  {{ .FormattedMs }} ",
+        "powerline_symbol": "",
+        "properties": {
+          "threshold": 500,
+          "style": "round"
+        }
+      },
+      "placeholders": [
+        [
+          ".FormattedMs",
+          "duration, e.g. 1.5s"
+        ],
+        [
+          ".Ms",
+          "duration in ms"
+        ]
+      ],
+      "sample": {
+        "FormattedMs": "1.5s",
+        "Ms": 1530
+      }
+    },
+    {
+      "type": "status",
+      "label": "Exit status",
+      "icon": "",
+      "group": "Basics",
+      "desc": "A check mark when the last command worked, a cross and the error code when it failed.",
+      "segment": {
+        "type": "status",
+        "style": "powerline",
+        "foreground": "#052e16",
+        "background": "#bbf7d0",
+        "template": " {{ if gt .Code 0 }} {{ .Code }}{{ else }}{{ end }} ",
+        "powerline_symbol": "",
+        "properties": {
+          "always_enabled": true
+        },
+        "background_templates": [
+          "{{ if gt .Code 0 }}#fecaca{{ end }}"
+        ]
+      },
+      "placeholders": [
+        [
+          ".Code",
+          "exit code (0 = success)"
+        ],
+        [
+          ".String",
+          "code or signal name"
+        ]
+      ],
+      "sample": {
+        "Code": 0,
+        "String": "0"
+      }
+    },
+    {
+      "type": "text",
+      "label": "Text / symbol",
+      "icon": "",
+      "group": "Basics",
+      "desc": "Any fixed text or icon, for example the ❯ prompt symbol or a separator.",
+      "segment": {
+        "type": "text",
+        "style": "plain",
+        "foreground": "#34d399",
+        "template": "❯ "
+      },
+      "placeholders": [],
+      "sample": {}
+    },
+    {
+      "type": "root",
+      "label": "Admin warning",
+      "icon": "",
+      "group": "Basics",
+      "desc": "Shows a lock when the shell runs as root/admin.",
+      "segment": {
+        "type": "root",
+        "style": "powerline",
+        "foreground": "#450a0a",
+        "background": "#fecaca",
+        "template": "  ",
+        "powerline_symbol": ""
+      },
+      "placeholders": [],
+      "sample": {}
+    },
+    {
+      "type": "shell",
+      "label": "Shell name",
+      "icon": "",
+      "group": "System",
+      "desc": "The shell you're using (zsh).",
+      "segment": {
+        "type": "shell",
+        "style": "powerline",
+        "foreground": "#1f2937",
+        "background": "#e5e7eb",
+        "template": "  {{ .Name }} ",
+        "powerline_symbol": ""
+      },
+      "placeholders": [
+        [
+          ".Name",
+          "shell name"
+        ],
+        [
+          ".Version",
+          "shell version"
+        ]
+      ],
+      "sample": {
+        "Name": "zsh",
+        "Version": "5.9"
+      }
+    },
+    {
+      "type": "battery",
+      "label": "Battery",
+      "icon": "",
+      "group": "System",
+      "desc": "Battery level and whether it's charging (laptops).",
+      "segment": {
+        "type": "battery",
+        "style": "powerline",
+        "foreground": "#111827",
+        "background": "#fecaca",
+        "template": " {{ if not .Error }}{{ .Icon }}{{ .Percentage }}%{{ end }} ",
+        "powerline_symbol": "",
+        "properties": {
+          "charging_icon": " ",
+          "discharging_icon": " ",
+          "charged_icon": " "
+        }
+      },
+      "placeholders": [
+        [
+          ".Percentage",
+          "charge level"
+        ],
+        [
+          ".Icon",
+          "charging/discharging icon"
+        ]
+      ],
+      "sample": {
+        "Percentage": 87,
+        "Icon": " ",
+        "Error": ""
+      }
+    },
+    {
+      "type": "sysinfo",
+      "label": "Memory",
+      "icon": "",
+      "group": "System",
+      "desc": "Memory use of the computer.",
+      "segment": {
+        "type": "sysinfo",
+        "style": "powerline",
+        "foreground": "#ffffff",
+        "background": "#516BEB",
+        "template": "  {{ round .PhysicalPercentUsed .Precision }}% ",
+        "powerline_symbol": ""
+      },
+      "placeholders": [
+        [
+          ".PhysicalPercentUsed",
+          "memory used (%)"
+        ],
+        [
+          ".PhysicalTotalMemory",
+          "total memory (bytes)"
+        ]
+      ],
+      "sample": {
+        "PhysicalPercentUsed": 42,
+        "Precision": 0
+      }
+    },
+    {
+      "type": "python",
+      "label": "Python",
+      "icon": "",
+      "group": "Languages",
+      "desc": "Python version and the active virtualenv / conda env, inside Python projects.",
+      "segment": {
+        "type": "python",
+        "style": "powerline",
+        "foreground": "#111827",
+        "background": "#fde68a",
+        "template": "  {{ if .Venv }}{{ .Venv }} {{ end }}{{ .Full }} ",
+        "powerline_symbol": "",
+        "properties": {
+          "display_mode": "files"
+        }
+      },
+      "placeholders": [
+        [
+          ".Full",
+          "version, e.g. 3.12.1"
+        ],
+        [
+          ".Major",
+          "major version"
+        ],
+        [
+          ".Venv",
+          "virtualenv name"
+        ]
+      ],
+      "sample": {
+        "Full": "3.12.1",
+        "Major": "3",
+        "Venv": ""
+      }
+    },
+    {
+      "type": "node",
+      "label": "Node.js",
+      "icon": "",
+      "group": "Languages",
+      "desc": "Node.js version inside JavaScript projects.",
+      "segment": {
+        "type": "node",
+        "style": "powerline",
+        "foreground": "#052e16",
+        "background": "#86efac",
+        "template": "  {{ .Full }} ",
+        "powerline_symbol": "",
+        "properties": {
+          "display_mode": "files"
+        }
+      },
+      "placeholders": [
+        [
+          ".Full",
+          "version"
+        ],
+        [
+          ".PackageManagerIcon",
+          "npm / yarn / pnpm icon"
+        ]
+      ],
+      "sample": {
+        "Full": "22.11.0",
+        "PackageManagerIcon": ""
+      }
+    },
+    {
+      "type": "go",
+      "label": "Go",
+      "icon": "",
+      "group": "Languages",
+      "desc": "Go version inside Go projects.",
+      "segment": {
+        "type": "go",
+        "style": "powerline",
+        "foreground": "#0c4a6e",
+        "background": "#7dd3fc",
+        "template": "  {{ .Full }} ",
+        "powerline_symbol": ""
+      },
+      "placeholders": [
+        [
+          ".Full",
+          "version"
+        ]
+      ],
+      "sample": {
+        "Full": "1.23.4"
+      }
+    },
+    {
+      "type": "rust",
+      "label": "Rust",
+      "icon": "",
+      "group": "Languages",
+      "desc": "Rust version inside Rust projects.",
+      "segment": {
+        "type": "rust",
+        "style": "powerline",
+        "foreground": "#431407",
+        "background": "#fdba74",
+        "template": "  {{ .Full }} ",
+        "powerline_symbol": ""
+      },
+      "placeholders": [
+        [
+          ".Full",
+          "version"
+        ]
+      ],
+      "sample": {
+        "Full": "1.83.0"
+      }
+    },
+    {
+      "type": "java",
+      "label": "Java",
+      "icon": "",
+      "group": "Languages",
+      "desc": "Java version inside Java projects.",
+      "segment": {
+        "type": "java",
+        "style": "powerline",
+        "foreground": "#431407",
+        "background": "#fca5a5",
+        "template": "  {{ .Full }} ",
+        "powerline_symbol": ""
+      },
+      "placeholders": [
+        [
+          ".Full",
+          "version"
+        ]
+      ],
+      "sample": {
+        "Full": "21.0.5"
+      }
+    },
+    {
+      "type": "ruby",
+      "label": "Ruby",
+      "icon": "",
+      "group": "Languages",
+      "desc": "Ruby version inside Ruby projects.",
+      "segment": {
+        "type": "ruby",
+        "style": "powerline",
+        "foreground": "#450a0a",
+        "background": "#fda4af",
+        "template": "  {{ .Full }} ",
+        "powerline_symbol": ""
+      },
+      "placeholders": [
+        [
+          ".Full",
+          "version"
+        ]
+      ],
+      "sample": {
+        "Full": "3.3.6"
+      }
+    },
+    {
+      "type": "docker",
+      "label": "Docker",
+      "icon": "",
+      "group": "Cloud & tools",
+      "desc": "The Docker context you're pointed at (hidden for the default one).",
+      "segment": {
+        "type": "docker",
+        "style": "powerline",
+        "foreground": "#0c4a6e",
+        "background": "#93c5fd",
+        "template": "  {{ .Context }} ",
+        "powerline_symbol": ""
+      },
+      "placeholders": [
+        [
+          ".Context",
+          "docker context"
+        ]
+      ],
+      "sample": {
+        "Context": "desktop-linux"
+      }
+    },
+    {
+      "type": "kubectl",
+      "label": "Kubernetes",
+      "icon": "󱃾",
+      "group": "Cloud & tools",
+      "desc": "The Kubernetes cluster and namespace kubectl talks to.",
+      "segment": {
+        "type": "kubectl",
+        "style": "powerline",
+        "foreground": "#1e1b4b",
+        "background": "#c7d2fe",
+        "template": " 󱃾 {{ .Context }}{{ if .Namespace }}:{{ .Namespace }}{{ end }} ",
+        "powerline_symbol": ""
+      },
+      "placeholders": [
+        [
+          ".Context",
+          "cluster context"
+        ],
+        [
+          ".Namespace",
+          "namespace"
+        ]
+      ],
+      "sample": {
+        "Context": "prod",
+        "Namespace": "web"
+      }
+    },
+    {
+      "type": "aws",
+      "label": "AWS",
+      "icon": "",
+      "group": "Cloud & tools",
+      "desc": "Your active AWS profile and region.",
+      "segment": {
+        "type": "aws",
+        "style": "powerline",
+        "foreground": "#111827",
+        "background": "#fdba74",
+        "template": "  {{ .Profile }}{{ if .Region }}@{{ .Region }}{{ end }} ",
+        "powerline_symbol": ""
+      },
+      "placeholders": [
+        [
+          ".Profile",
+          "AWS profile"
+        ],
+        [
+          ".Region",
+          "region"
+        ]
+      ],
+      "sample": {
+        "Profile": "default",
+        "Region": "eu-west-1"
+      }
+    },
+    {
+      "type": "az",
+      "label": "Azure",
+      "icon": "",
+      "group": "Cloud & tools",
+      "desc": "Your active Azure subscription.",
+      "segment": {
+        "type": "az",
+        "style": "powerline",
+        "foreground": "#ffffff",
+        "background": "#2563eb",
+        "template": "  {{ .Name }} ",
+        "powerline_symbol": ""
+      },
+      "placeholders": [
+        [
+          ".Name",
+          "subscription name"
+        ]
+      ],
+      "sample": {
+        "Name": "my-subscription"
+      }
+    },
+    {
+      "type": "gcp",
+      "label": "Google Cloud",
+      "icon": "",
+      "group": "Cloud & tools",
+      "desc": "Your active Google Cloud project.",
+      "segment": {
+        "type": "gcp",
+        "style": "powerline",
+        "foreground": "#111827",
+        "background": "#93c5fd",
+        "template": "  {{ .Project }} ",
+        "powerline_symbol": ""
+      },
+      "placeholders": [
+        [
+          ".Project",
+          "project id"
+        ]
+      ],
+      "sample": {
+        "Project": "my-project-123"
+      }
+    },
+    {
+      "type": "terraform",
+      "label": "Terraform",
+      "icon": "󱁢",
+      "group": "Cloud & tools",
+      "desc": "The Terraform workspace in Terraform folders.",
+      "segment": {
+        "type": "terraform",
+        "style": "powerline",
+        "foreground": "#ffffff",
+        "background": "#7c3aed",
+        "template": " 󱁢 {{ .WorkspaceName }} ",
+        "powerline_symbol": ""
+      },
+      "placeholders": [
+        [
+          ".WorkspaceName",
+          "workspace"
+        ]
+      ],
+      "sample": {
+        "WorkspaceName": "default"
+      }
+    }
+  ]
+}

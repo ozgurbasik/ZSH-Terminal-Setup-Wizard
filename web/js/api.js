@@ -86,3 +86,10 @@ export const saveArtSettings = (s) => call("POST", "/api/art/settings", s);
 export const textArt = (body) => call("POST", "/api/art/text", body);
 export const giphyKey = (key) => call("POST", "/api/art/giphy/key", { key });
 export const giphySearch = (query, offset) => call("GET", "/api/art/giphy/search?" + q({ q: query, offset: offset || 0 }));
+
+// --- prompt theme ---
+export const theme = () => call("GET", "/api/theme");
+export const loadTheme = (id) => call("GET", "/api/theme/load?" + q({ id }));
+export const renderTheme = (body, width) => call("POST", "/api/theme/render", { theme: body, width });
+export const saveTheme = (body) => call("POST", "/api/theme/save", body);
+export const deleteTheme = (id) => call("POST", "/api/theme/delete", { id });

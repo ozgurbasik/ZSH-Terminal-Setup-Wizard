@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import secrets
+import shutil
 from pathlib import Path
 from typing import Mapping
 
@@ -27,6 +28,7 @@ def create_app(
     zsh_probe=default_zsh_probe,
     fetch=default_fetch,
     git=default_git,
+    which=shutil.which,
 ) -> FastAPI:
     paths.ensure_tree()
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -43,7 +45,7 @@ def create_app(
                 return JSONResponse({"detail": "unauthorized"}, status_code=401)
         return await call_next(request)
 
-    app.include_router(build_router(paths, home, env, repo_root, zsh_check, zsh_probe, fetch, git))
+    app.include_router(build_router(paths, home, env, repo_root, zsh_check, zsh_probe, fetch, git, which))
 
     @app.get("/")
     def index():

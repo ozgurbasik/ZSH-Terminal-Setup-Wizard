@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import dataclasses
 import json
+import os
 import re
 import shlex
 import shutil
@@ -17,6 +18,9 @@ from wizard.art import library as art_lib
 from wizard.art import settings as art_settings
 from wizard.art import textart
 from wizard.paths import WizardPaths
+from wizard.theme import fonts as theme_fonts
+from wizard.theme import library as theme_lib
+from wizard.theme import render as theme_render
 from wizard.plugins import community as plugin_community
 from wizard.plugins import install as plugin_install
 from wizard.plugins.inventory import omz_dirs, readme_path, scan, valid_name, valid_repo
@@ -196,7 +200,7 @@ def build_router(
         _, data, result, _ = ctx
         changes = (await body_of(request) or {}).get("changes") or []
         return {"diff": masked_diff(data, result.data, "zshrc"),
-                "warnings": result.warnings + plugin_warnings(data, changes),
+                "warnings": result.warnings + plugin_warnings(data, changes) + theme_warnings(changes),
                 "other_files": other_files(result.secrets)}
 
     @router.post("/apply")
@@ -607,5 +611,141 @@ def build_router(
             return art_giphy.search(key, q, offset, fetch)
         except FetchError as e:
             return _err(502, str(e))
+
+    # --- prompt theme ------------------------------------------------------------
+
+    segment_catalog = json.loads((repo_root / "assets" / "catalog" / "omp-segments.json").read_text("utf-8"))
+    _version_cache: Dict[str, Optional[str]] = {}
+
+    def omp_version(exe: Optional[str]) -> Optional[str]:
+        if exe and exe not in _version_cache:
+            _version_cache[exe] = theme_render.version(exe)
+        return _version_cache.get(exe) if exe else None
+
+    def theme_ctx():
+        data, _ = current(loc())
+        p = parse(data)
+        active = theme_lib.expand(p.omp.config_path, home, env) if p.omp else None
+        return p, active, theme_lib.official_dir(env, which, home)
+
+    def source_of(f: Path, official: Optional[Path]) -> str:
+        for src, folder in theme_lib.folders(paths, repo_root, official).items():
+            if folder is not None and f.parent == folder:
+                return src
+        return "other"
+
+    def writable(f: Optional[Path], official: Optional[Path]) -> bool:
+        return bool(f and f.name.endswith(".json") and f.is_file() and not f.is_symlink()
+                    and source_of(f, official) in ("mine", "other")
+                    and os.access(f, os.W_OK))
+
+    def theme_warnings(changes: List[Any]) -> List[str]:
+        out: List[str] = []
+        for ch in changes:
+            if isinstance(ch, dict) and ch.get("op") == "theme.omp_set" and isinstance(ch.get("config"), str):
+                if which("oh-my-posh") is None:
+                    out.append("oh-my-posh isn't installed, so this theme won't show until it is "
+                               "(see ohmyposh.dev for the one-line install).")
+                f = theme_lib.expand(ch["config"], home, env)
+                if f is not None and not f.is_file():
+                    out.append(f"The theme file {display_path(f)} doesn't exist yet.")
+        return out
+
+    @router.get("/theme")
+    def theme_overview():
+        p, active, official = theme_ctx()
+        exe = which("oh-my-posh")
+        act = None
+        if p.omp:
+            act = {"config_path": mask_text(p.omp.config_path), "commented": p.omp.commented,
+                   "file": display_path(active) if active else None,
+                   "name": active.name if active else p.omp.config_path.rsplit("/", 1)[-1],
+                   "exists": bool(active and active.is_file()),
+                   "source": source_of(active, official) if active else "other",
+                   "writable": writable(active, official)}
+        return {
+            "omp": {"installed": exe is not None, "version": omp_version(exe)},
+            "active": act,
+            "zsh_theme": dataclasses.asdict(p.theme) if p.theme else None,
+            "themes": theme_lib.listing(paths, repo_root, official),
+            "folders": {"mine": display_path(paths.themes),
+                        "official": display_path(official) if official else None},
+            "nerd_fonts": theme_fonts.nerd_fonts(home),
+            "segments": segment_catalog["segments"],
+            "install": {
+                "omp": ("brew install jandedobbeleer/oh-my-posh/oh-my-posh" if which("brew")
+                        else "curl -s https://ohmyposh.dev/install.sh | bash -s"),
+                "font": "oh-my-posh font install meslo" if exe else
+                        ("brew install --cask font-meslo-lg-nerd-font" if which("brew") else None),
+                "docs": "https://ohmyposh.dev/docs/segments/",
+            },
+        }
+
+    @router.get("/theme/load")
+    def theme_load(id: str = ""):
+        _, active, official = theme_ctx()
+        try:
+            f = theme_lib.resolve(id, paths, repo_root, official, active)
+            theme = theme_lib.load(f)
+        except theme_lib.ThemeError as e:
+            return _err(422, str(e))
+        return {"id": id, "theme": theme, "file": f.name, "label": theme_lib.label(f.name),
+                "source": "active" if id == "active" else id.split(":", 1)[0],
+                "writable": writable(f, official) if id == "active" else id.startswith("mine:")}
+
+    @router.post("/theme/render")
+    async def theme_render_route(request: Request):
+        b = await body_of(request)
+        if b is None:
+            return _err(422, "Invalid request body")
+        exe = which("oh-my-posh")
+        if exe is None:
+            return _err(422, "oh-my-posh isn't installed, so only the quick preview is available.")
+        try:
+            theme = theme_lib.check(b.get("theme"))
+        except theme_lib.ThemeError as e:
+            return _err(422, str(e))
+        width = b.get("width") if isinstance(b.get("width"), int) and not isinstance(b.get("width"), bool) else 100
+        return theme_render.render(theme, exe, paths, env, width)
+
+    @router.post("/theme/save")
+    async def theme_save(request: Request):
+        b = await body_of(request)
+        if b is None or b.get("target") not in ("mine", "active"):
+            return _err(422, "Invalid request body")
+        _, active, official = theme_ctx()
+        try:
+            if b["target"] == "active":
+                if not writable(active, official):
+                    raise theme_lib.ThemeError("Your current theme file can't be overwritten here. Save it as a new theme instead.")
+                dest = active
+            else:
+                dest = paths.themes / theme_lib.slug(str(b.get("name") or ""))
+            prev = theme_lib.save(paths, b.get("theme"), dest, overwrite=b["target"] == "active" or bool(b.get("overwrite")))
+        except theme_lib.ThemeError as e:
+            return _err(422, str(e))
+        except OSError as e:
+            return _err(500, f"Couldn't save the theme ({e.strerror or e}).")
+        return {"id": "active" if b["target"] == "active" else f"mine:{dest.name}",
+                "file": display_path(dest), "name": dest.name,
+                "config": theme_lib.zshrc_value(dest, home),
+                "backup": display_path(prev) if prev else None,
+                "themes": theme_lib.listing(paths, repo_root, official)}
+
+    @router.post("/theme/delete")
+    async def theme_delete(request: Request):
+        b = await body_of(request)
+        if b is None or not isinstance(b.get("id"), str) or not b["id"].startswith("mine:"):
+            return _err(422, "Only your own saved themes can be deleted.")
+        _, active, official = theme_ctx()
+        try:
+            f = theme_lib.resolve(b["id"], paths, repo_root, official, active)
+        except theme_lib.ThemeError as e:
+            return _err(404, str(e))
+        if active is not None and f == active:
+            return _err(422, "This is the theme your prompt uses. Switch to another one first.")
+        theme_lib.backup(paths, f)
+        f.unlink()
+        return {"themes": theme_lib.listing(paths, repo_root, official)}
 
     return router

@@ -10,29 +10,44 @@ function xterm(n) {
   const g = 8 + (n - 232) * 10; return [g, g, g];
 }
 
+const rgb = (c) => `rgb(${c.join(",")})`;
+
 export function ansiToHtml(text) {
-  let fg = null, bold = false, out = "", open = false;
+  let fg = null, bg = null, bold = false, inv = false, out = "";
   const parts = (text || "").split(/\x1b\[([0-9;]*)m/);
   for (let i = 0; i < parts.length; i++) {
     if (i % 2 === 0) {
-      const t = parts[i].replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "").replace(/\x1b/g, "");
+      const t = parts[i].replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "").replace(/\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)/g, "").replace(/\x1b/g, "");
       if (!t) continue;
-      const style = (fg ? `color:rgb(${fg.join(",")});` : "") + (bold ? "font-weight:700;" : "");
+      let f = fg ? rgb(fg) : null, b = bg ? rgb(bg) : null;
+      if (inv) { const x = f; f = b || "var(--term-bg)"; b = x || "var(--term-text)"; }
+      const style = (f ? `color:${f};` : "") + (b ? `background:${b};` : "") + (bold ? "font-weight:700;" : "");
       out += style ? `<span style="${style}">${esc(t)}</span>` : esc(t);
       continue;
     }
     const codes = parts[i] === "" ? [0] : parts[i].split(";").map((x) => parseInt(x, 10) || 0);
     for (let j = 0; j < codes.length; j++) {
       const c = codes[j];
-      if (c === 0) { fg = null; bold = false; }
+      if (c === 0) { fg = null; bg = null; bold = false; inv = false; }
       else if (c === 1) bold = true;
       else if (c === 22) bold = false;
+      else if (c === 7) inv = true;
+      else if (c === 27) inv = false;
       else if (c === 39) fg = null;
+      else if (c === 49) bg = null;
       else if (c >= 30 && c <= 37) fg = BASE[c - 30];
       else if (c >= 90 && c <= 97) fg = BASE[c - 82];
-      else if (c === 38 && codes[j + 1] === 5) { fg = xterm(Math.min(255, codes[j + 2] || 0)); j += 2; }
-      else if (c === 38 && codes[j + 1] === 2) { fg = [codes[j + 2] || 0, codes[j + 3] || 0, codes[j + 4] || 0].map((v) => Math.min(255, v)); j += 4; }
-      else if (c === 48) { j += codes[j + 1] === 5 ? 2 : codes[j + 1] === 2 ? 4 : 0; }
+      else if (c >= 40 && c <= 47) bg = BASE[c - 40];
+      else if (c >= 100 && c <= 107) bg = BASE[c - 92];
+      else if ((c === 38 || c === 48) && codes[j + 1] === 5) {
+        const v = xterm(Math.min(255, codes[j + 2] || 0));
+        if (c === 38) fg = v; else bg = v;
+        j += 2;
+      } else if ((c === 38 || c === 48) && codes[j + 1] === 2) {
+        const v = [codes[j + 2] || 0, codes[j + 3] || 0, codes[j + 4] || 0].map((x) => Math.min(255, x));
+        if (c === 38) fg = v; else bg = v;
+        j += 4;
+      }
     }
   }
   return out;

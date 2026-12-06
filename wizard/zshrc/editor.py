@@ -28,6 +28,8 @@ RELOAD = "This item changed — reload"
 _ENV_NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _PATH_LINE_RE = re.compile(r"^(\s*)((?:export\s+)?PATH=)(.*?)\s*$")
 _PATH_VAR_RE = re.compile(r"\$(?:\{PATH\}|PATH(?![A-Za-z0-9_]))")
+_HOME_VAR_RE = re.compile(r"\$\{HOME\}|\$HOME(?![A-Za-z0-9_])")
+_BARE_OMP_RE = re.compile(r"(?:~|\$HOME|\$\{HOME\})?[A-Za-z0-9_./+@:-]+")
 _OMZ_SOURCE_RE = re.compile(r"""^\s*(?:source|\.)\s+["']?(?:\$ZSH|\$\{ZSH\})/oh-my-zsh\.sh["']?\s*(?:#.*)?$""")
 
 OVERRIDE_NAMES = {
@@ -155,6 +157,8 @@ class _Editor:
         self.plugins_new: Optional[List[str]] = None
         self.art_on: Optional[bool] = None
         self.art_replace: set = set()
+        self.omp_new: Optional[str] = None
+        self.clear_zsh_theme = False
 
         # PATH lines and the id -> slot map (ids from the original parse).
         self.path_lines: Dict[int, _PathLine] = {}
@@ -241,6 +245,7 @@ class _Editor:
             "plugins.set": self._plugins_set,
             "startup_art.on": self._art_enable,
             "startup_art.off": self._art_disable,
+            "theme.omp_set": self._omp_set,
         }.get(op)  # type: ignore[arg-type]
         if handler is None:
             raise ChangeError(f"Unknown change: {op!r}")
@@ -280,6 +285,26 @@ class _Editor:
         self.added = [o for o in self.added if not (isinstance(o, _Raw) and o.text == ART_LINE)]
         self.art_replace.clear()
         self.art_on = False
+
+    def _omp_set(self, ch: dict) -> None:
+        path = _field(ch, "config")
+        if not path or any(c in path for c in "\n\r\0'\"`\\"):
+            raise ChangeError("Invalid theme file path")
+        if not path.endswith(".json"):
+            raise ChangeError("The theme must be an oh-my-posh .json file")
+        if "$" in _HOME_VAR_RE.sub("", path):
+            raise ChangeError("The theme path can only use $HOME as a variable")
+        self.omp_new = path
+        disable = ch.get("disable_zsh_theme", True)
+        if not isinstance(disable, bool):
+            raise ChangeError("Invalid 'disable_zsh_theme'")
+        t = self.parsed.theme
+        self.clear_zsh_theme = bool(disable and t is not None and not t.commented and t.name)
+
+    def _omp_text(self) -> str:
+        path = self.omp_new or ""
+        arg = path if _BARE_OMP_RE.fullmatch(path) else _sq(path)
+        return f'eval "$(oh-my-posh init zsh --config {arg})"'
 
     def _plugins_text(self) -> str:
         names = self.plugins_new or []
@@ -420,6 +445,12 @@ class _Editor:
                 raise ChangeError(_unreadable(it.name))
         if self.art_on is not None and bool(reparsed.art_lines) != self.art_on:
             raise ChangeError(_unreadable("startup art"))
+        if self.omp_new is not None:
+            o = reparsed.omp
+            if o is None or o.commented or o.config_path != self.omp_new:
+                raise ChangeError(_unreadable("prompt theme"))
+            if self.clear_zsh_theme and (reparsed.theme is None or reparsed.theme.name != ""):
+                raise ChangeError(_unreadable("ZSH_THEME"))
         if self.plugins_new is not None:
             if reparsed.plugins is None or reparsed.plugins.names != self.plugins_new:
                 raise ChangeError(_unreadable("plugins"))
@@ -469,6 +500,10 @@ class _Editor:
                     out.append(Line(ln.index, self._plugins_text(), end.ending, ln.top_level,
                                     ln.foreign_block, ln.in_wizard_block))
                 continue
+            if self.omp_new is not None and self.parsed.omp is not None and ln.index == self.parsed.omp.index:
+                text = self._omp_text()  # the parser only reads unindented lines as active
+            elif self.clear_zsh_theme and ln.index == self.parsed.theme.index:  # type: ignore[union-attr]
+                text = 'ZSH_THEME=""'
             if ln.index in self.art_replace:
                 text = "# [zsh-wizard: replaced by startup art] " + ln.text
             elif self.art_on is False and ln.index in self.parsed.art_lines:
@@ -488,6 +523,8 @@ class _Editor:
                 out.append(Line(ln.index, text, ln.ending, ln.top_level, ln.foreign_block, ln.in_wizard_block))
 
         new_texts: List[str] = []
+        if self.omp_new is not None and self.parsed.omp is None:
+            new_texts.append(self._omp_text())
         for obj in self.added:
             t = obj.render()  # type: ignore[attr-defined]
             if t is not None and not (isinstance(obj, _Item) and obj.deleted):
