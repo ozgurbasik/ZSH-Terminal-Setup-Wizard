@@ -341,3 +341,18 @@ def test_write_secrets_duplicate_managed_lines_collapse(tmp_path):
     wp.secrets_file.write_text('export A_KEY="1"\n# keep\nexport A_KEY="2"\n')
     write_secrets(wp, {"A_KEY": "3"})
     assert wp.secrets_file.read_text() == 'export A_KEY="3"\n# keep\n'
+
+
+def test_restore_rejects_case_variant_of_secrets_backup(tmp_path):
+    # On a case-insensitive filesystem "-SECRETS" opens the "-secrets" file but
+    # would slip past the secrets-only guard. Only exact names are accepted.
+    wp = make_wp(tmp_path)
+    s = tmp_path / "secrets.zsh"
+    s.write_bytes(b'export K="v"\n')
+    b = create_backup(wp, s, "secrets")
+    t = tmp_path / ".zshrc"
+    t.write_bytes(b"keep\n")
+    variant = b.name[: -len("secrets")] + "SECRETS"
+    with pytest.raises((ValueError, FileNotFoundError)):
+        restore_backup(wp, variant, t)
+    assert t.read_bytes() == b"keep\n"

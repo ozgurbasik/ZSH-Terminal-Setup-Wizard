@@ -203,7 +203,14 @@ def build_router(
             res = safe_save(l, result.data, base_hash, paths, zsh_check)
         except BaseException as e:
             if updates:
-                restore_secrets(paths, snapshot)
+                try:
+                    restore_secrets(paths, snapshot)
+                except Exception as re_err:
+                    msg = re_err.strerror if isinstance(re_err, OSError) and re_err.strerror else str(re_err)
+                    return _err(500, "Saving failed, and the secrets file "
+                                     f"{display_path(paths.secrets_file)} couldn't be put back ({msg}). "
+                                     "A copy from before this save is in "
+                                     f"{display_path(paths.backups)}.")
             if isinstance(e, StaleFileError):
                 return JSONResponse({"detail": "stale"}, status_code=409)
             if isinstance(e, VerifyError):

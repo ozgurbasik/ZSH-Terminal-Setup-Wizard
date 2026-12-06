@@ -101,3 +101,28 @@ def test_other_screen_line_numbers_are_one_based(server, tmp_path):
 def test_unknown_hash_falls_back_to_path_screen(server, tmp_path):
     out = dom(server, tmp_path, "no-such-screen")
     assert "Resulting order" in out and "Graph Engine" in out
+
+
+def test_plugins_screen_shows_detected_plugins(server, tmp_path):
+    out = dom(server, tmp_path, "plugins")
+    assert "zsh-syntax-highlighting" in out and "third-party" in out
+    assert "marketplace is coming" in out
+
+
+def test_theme_screen_shows_omp_config(server, tmp_path):
+    out = dom(server, tmp_path, "theme")
+    assert "clean-detailed.omp.json" in out
+    assert "commented out" in out  # ZSH_THEME is commented in the fixture
+
+
+def test_art_screen_shows_folders_and_detected_line(server, tmp_path):
+    out = dom(server, tmp_path, "art")
+    assert "~/.zsh-wizard/art/gifs/" in out
+    assert "chafa --duration=3" in out
+
+
+def test_sidebar_has_sections_and_appearance_switch(server, tmp_path):
+    out = dom(server, tmp_path)
+    assert "Look &amp; feel" in out and "Shell config" in out
+    assert 'class="appearance"' in out
+    assert 'data-theme="' in out

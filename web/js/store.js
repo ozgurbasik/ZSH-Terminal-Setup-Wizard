@@ -8,12 +8,13 @@ export const store = reactive({
   warnings: [],
   toast: null,
   fatal: null,
-  screen: (location.hash.slice(1) || "path"),
+  screen: "path",
 });
 
 let toastTimer = null;
+let toastId = 0;
 export function showToast(text, kind = "ok") {
-  store.toast = { text, kind };
+  store.toast = { text, kind, id: ++toastId };
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { store.toast = null; }, 6000);
 }

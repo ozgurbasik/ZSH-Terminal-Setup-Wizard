@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Soft Light + dark mode</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; background: #e9eaf0; color: #111827; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 24px 28px 60px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .sub { color: #4b5563; margin: 0 0 20px; font-size: 14px; }
+
+  /* theme tokens */
+  .app {
+    --bg:#f7f7fb; --panel:#ffffff; --line:#ececf3; --text:#1f2937; --muted:#6b7280; --hover:#f3f4f6;
+    --accent:#6366f1; --accent-soft:#eef2ff; --accent-text:#4338ca; --chip:#ffffff; --chip-act-bg:#111827; --chip-act-fg:#fff;
+    --pill-bg:#ecfdf5; --pill-fg:#047857; --shadow:0 1px 2px #0000000a; --shadow-hover:0 14px 30px -12px #6366f155; --toggle-off:#e5e7eb;
+    --code:#111827; --code-fg:#e5e7eb; --scrim:#11182733;
+  }
+  .app.dark {
+    --bg:#0f1117; --panel:#171a23; --line:#262a36; --text:#e5e7eb; --muted:#9ca3af; --hover:#1f2330;
+    --accent:#818cf8; --accent-soft:#1e1b4b; --accent-text:#c7d2fe; --chip:#171a23; --chip-act-bg:#e5e7eb; --chip-act-fg:#111827;
+    --pill-bg:#064e3b; --pill-fg:#a7f3d0; --shadow:0 1px 2px #00000040; --shadow-hover:0 14px 30px -12px #818cf866; --toggle-off:#374151;
+    --code:#0a0c11; --code-fg:#e5e7eb; --scrim:#00000066;
+  }
+  .app, .app * { transition: background-color .45s ease, color .45s ease, border-color .45s ease, box-shadow .3s ease; }
+
+  .app { display: grid; grid-template-columns: 220px 1fr; height: 620px; border-radius: 16px; overflow: hidden; position: relative; background: var(--bg); color: var(--text); box-shadow: 0 30px 60px -30px #0005; }
+  .side { padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; background: var(--panel); border-right: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; margin: 0 6px 16px; }
+  .brand i { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg,#34d399,#3b82f6); }
+  .nav { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; font-size: 13px; color: var(--muted); cursor: pointer; }
+  .nav:hover { background: var(--hover); color: var(--text); transform: translateX(3px); }
+  .nav.act { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+  .nav .ico { width: 18px; text-align: center; }
+  .spacer { flex: 1; }
+
+  /* the theme toggle */
+  .mode { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-radius: 12px; background: var(--hover); font-size: 12px; color: var(--muted); cursor: pointer; user-select: none; }
+  .sw { width: 52px; height: 28px; border-radius: 999px; background: #c7d2fe; position: relative; overflow: hidden; }
+  .dark .sw { background: #312e81; }
+  .knob { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fbbf24; box-shadow: 0 0 10px #fbbf24aa; transition: transform .5s cubic-bezier(.4,1.6,.5,1), background .5s, box-shadow .5s; }
+  .dark .knob { transform: translateX(24px); background: #e5e7eb; box-shadow: inset -6px -2px 0 0 #a5b4fc, 0 0 10px #a5b4fc55; }
+  .star { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #fff; opacity: 0; transition: opacity .5s .15s; }
+  .dark .star { opacity: .9; }
+
+  .main { padding: 22px 26px; overflow: hidden; position: relative; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .top h2 { margin: 0; font-size: 20px; }
+  .search { width: 280px; padding: 9px 12px; border-radius: 10px; font-size: 13px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); box-shadow: var(--shadow); }
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; }
+  .tab { padding: 6px 12px; border-radius: 999px; font-size: 12px; background: var(--chip); border: 1px solid var(--line); color: var(--muted); cursor: pointer; }
+  .tab.act { background: var(--chip-act-bg); color: var(--chip-act-fg); border-color: var(--chip-act-bg); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .card { border-radius: 14px; padding: 14px; background: var(--panel); border: 1px solid var(--line); box-shadow: var(--shadow); cursor: pointer; animation: rise .5s cubic-bezier(.2,.8,.2,1) both; }
+  .card:nth-child(2){animation-delay:.06s}.card:nth-child(3){animation-delay:.12s}.card:nth-child(4){animation-delay:.18s}.card:nth-child(5){animation-delay:.24s}.card:nth-child(6){animation-delay:.3s}
+  .card:hover { transform: translateY(-4px); box-shadow: var(--shadow-hover); border-color: var(--accent); transition: transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+  .card h4 { margin: 0 0 4px; font-size: 14px; display: flex; align-items: center; gap: 8px; }
+  .card p { margin: 0 0 12px; font-size: 12px; line-height: 1.45; color: var(--muted); }
+  .meta { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--muted); }
+  .pill { padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 600; background: var(--pill-bg); color: var(--pill-fg); }
+  .toggle { width: 36px; height: 20px; border-radius: 999px; position: relative; background: var(--toggle-off); }
+  .toggle.on { background: var(--accent); }
+  .toggle::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .25s cubic-bezier(.3,1.5,.5,1); }
+  .toggle.on::after { transform: translateX(16px); }
+  .demo { margin-top: 10px; font-family: ui-monospace, Menlo, monospace; font-size: 11px; padding: 8px 10px; border-radius: 8px; background: var(--code); color: var(--code-fg); white-space: nowrap; overflow: hidden; }
+  .caret { display: inline-block; width: 7px; height: 13px; vertical-align: -2px; background: #34d399; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* detail drawer */
+  .scrim { position: absolute; inset: 0; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .3s; }
+  .drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 440px; background: var(--panel); border-left: 1px solid var(--line); padding: 22px; transform: translateX(105%); transition: transform .45s cubic-bezier(.2,.8,.2,1); overflow: auto; }
+  .app.open .scrim { opacity: 1; pointer-events: auto; }
+  .app.open .drawer { transform: none; }
+  .drawer h3 { margin: 0 0 4px; font-size: 18px; }
+  .drawer .row { display: flex; gap: 8px; margin: 8px 0 16px; flex-wrap: wrap; }
+  .drawer h5 { margin: 16px 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .drawer p, .drawer li { font-size: 13px; line-height: 1.5; }
+  .drawer ul { margin: 0; padding-left: 18px; }
+  .btn { display: inline-block; padding: 9px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; background: var(--accent); color: #fff; }
+  .btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+  .close { position: absolute; top: 16px; right: 16px; cursor: pointer; color: var(--muted); font-size: 18px; }
+
+  .notes { margin-top: 18px; font-size: 13px; color: #374151; }
+  .notes li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Soft Light, now with a dark mode</h1>
+  <p class="sub">Click the <b>sun/moon switch</b> at the bottom of the sidebar. The whole UI fades between light and dark. Click any <b>plugin card</b> to open its "How it works" panel, and click outside it to close it.</p>
+
+  <div class="app" id="app">
+    <div class="side">
+      <div class="brand"><i></i>zsh wizard</div>
+      <div class="nav act"><span class="ico">⧉</span>Plugins</div>
+      <div class="nav"><span class="ico">✦</span>Startup art</div>
+      <div class="nav"><span class="ico">❯</span>Prompt theme</div>
+      <div class="nav"><span class="ico">⇢</span>PATH</div>
+      <div class="nav"><span class="ico">≡</span>Aliases</div>
+      <div class="nav"><span class="ico">$</span>Environment</div>
+      <div class="nav"><span class="ico">↺</span>Backups</div>
+      <div class="spacer"></div>
+      <div class="mode" onclick="document.getElementById('app').classList.toggle('dark')">
+        <span>Appearance</span>
+        <span class="sw"><span class="star" style="top:6px;left:8px"></span><span class="star" style="top:16px;left:15px"></span><span class="star" style="top:9px;left:20px"></span><span class="knob"></span></span>
+      </div>
+    </div>
+    <div class="main">
+      <div class="top"><h2>Plugin marketplace</h2><div class="search">⌕ Search 340 plugins…</div></div>
+      <div class="tabs"><span class="tab act">Essentials</span><span class="tab">Installed · 12</span><span class="tab">Built-in</span><span class="tab">Community</span><span class="tab">My plugins</span></div>
+      <div class="grid" onclick="if(event.target.closest('.card'))document.getElementById('app').classList.add('open')">
+        <div class="card"><h4>zsh-autosuggestions</h4><p>Suggests commands as you type, based on your history. Press → to accept.</p><div class="meta"><span>★ 31k · community</span><span class="toggle on"></span></div><div class="demo">$ git ch<span style="opacity:.45">eckout main</span><span class="caret"></span></div></div>
+        <div class="card"><h4>zsh-syntax-highlighting</h4><p>Colors commands green when valid and red when mistyped, before you press Enter.</p><div class="meta"><span>★ 20k · community</span><span class="toggle on"></span></div></div>
+        <div class="card"><h4>fzf <span class="pill">needs fzf</span></h4><p>Fuzzy search your history with Ctrl+R and files with Ctrl+T.</p><div class="meta"><span>built-in</span><span class="toggle"></span></div></div>
+        <div class="card"><h4>git</h4><p>Adds about 150 short aliases, like <code>gst</code> for git status and <code>gco</code> for checkout.</p><div class="meta"><span>built-in · essential</span><span class="toggle on"></span></div></div>
+        <div class="card"><h4>z</h4><p>Jump to frequently used folders: <code>z proj</code> takes you to ~/code/project.</p><div class="meta"><span>built-in</span><span class="toggle"></span></div></div>
+        <div class="card"><h4>sudo</h4><p>Press Esc twice to put sudo in front of the last command.</p><div class="meta"><span>built-in</span><span class="toggle"></span></div></div>
+      </div>
+
+      <div class="scrim" onclick="document.getElementById('app').classList.remove('open')"></div>
+      <div class="drawer">
+        <span class="close" onclick="document.getElementById('app').classList.remove('open')">✕</span>
+        <h3>zsh-autosuggestions</h3>
+        <div class="row"><span class="pill">Enabled</span><span class="pill">★ 31k</span><span class="pill">Community</span></div>
+        <div class="demo">$ git ch<span style="opacity:.45">eckout main</span><span class="caret"></span></div>
+        <h5>What it does</h5>
+        <p>While you type, it shows the most likely completion from your history in faint grey text.</p>
+        <h5>How to use it</h5>
+        <ul><li><b>→</b> or <b>End</b>: accept the whole suggestion</li><li><b>Ctrl+→</b>: accept one word</li><li>Just keep typing to ignore it</li></ul>
+        <h5>Install</h5>
+        <p>The wizard clones it into <code>$ZSH_CUSTOM/plugins</code> and adds it to <code>plugins=(…)</code>. You review the diff before anything is saved.</p>
+        <div class="row" style="margin-top:18px"><span class="btn">Disable</span><span class="btn ghost">View on GitHub ↗</span></div>
+      </div>
+    </div>
+  </div>
+
+  <ul class="notes">
+    <li>The dark mode uses the same layout with deep grey panels, softer indigo and light-grey active tabs.</li>
+    <li>Plan: the choice is remembered in the browser. The first visit follows your OS setting.</li>
+  </ul>
+</div>
+</body>
+</html>
