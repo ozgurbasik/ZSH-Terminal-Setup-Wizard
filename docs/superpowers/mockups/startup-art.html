@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Startup art screen</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif; background: #e9eaf0; color: #111827; }
+  .page { max-width: 1400px; margin: 0 auto; padding: 24px 28px 60px; }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  .sub { color: #4b5563; margin: 0 0 20px; font-size: 14px; }
+  .app {
+    --bg:#f7f7fb; --panel:#ffffff; --line:#ececf3; --text:#1f2937; --muted:#6b7280; --hover:#f3f4f6;
+    --accent:#6366f1; --accent-soft:#eef2ff; --accent-text:#4338ca; --chip-act-bg:#111827; --chip-act-fg:#fff;
+    --pill-bg:#ecfdf5; --pill-fg:#047857; --shadow:0 1px 2px #0000000a; --shadow-hover:0 14px 30px -12px #6366f155;
+  }
+  .app.dark {
+    --bg:#0f1117; --panel:#171a23; --line:#262a36; --text:#e5e7eb; --muted:#9ca3af; --hover:#1f2330;
+    --accent:#818cf8; --accent-soft:#1e1b4b; --accent-text:#c7d2fe; --chip-act-bg:#e5e7eb; --chip-act-fg:#111827;
+    --pill-bg:#064e3b; --pill-fg:#a7f3d0; --shadow:0 1px 2px #00000040; --shadow-hover:0 14px 30px -12px #818cf866;
+  }
+  .app, .app * { transition: background-color .45s, color .45s, border-color .45s, box-shadow .3s; }
+  .app { display: grid; grid-template-columns: 220px 1fr; min-height: 720px; border-radius: 16px; overflow: hidden; background: var(--bg); color: var(--text); box-shadow: 0 30px 60px -30px #0005; }
+  .side { padding: 18px 12px; display: flex; flex-direction: column; gap: 4px; background: var(--panel); border-right: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 14px; margin: 0 6px 16px; }
+  .brand i { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg,#34d399,#3b82f6); }
+  .nav { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; font-size: 13px; color: var(--muted); }
+  .nav.act { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+  .nav .ico { width: 18px; text-align: center; }
+  .spacer { flex: 1; }
+  .mode { padding: 8px 10px; border-radius: 12px; background: var(--hover); font-size: 12px; color: var(--muted); cursor: pointer; text-align: center; }
+
+  .main { padding: 22px 26px; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+  .top h2 { margin: 0; font-size: 20px; }
+  .tabs { display: flex; gap: 6px; }
+  .tab { padding: 7px 14px; border-radius: 999px; font-size: 12px; background: var(--panel); border: 1px solid var(--line); color: var(--muted); cursor: pointer; }
+  .tab.act { background: var(--chip-act-bg); color: var(--chip-act-fg); border-color: var(--chip-act-bg); }
+  .view { display: none; animation: fade .4s ease both; }
+  .view.show { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  /* --- My art view --- */
+  .split { display: grid; grid-template-columns: 1fr 420px; gap: 18px; }
+  .seg { display: inline-flex; background: var(--hover); border-radius: 12px; padding: 4px; position: relative; margin-bottom: 14px; }
+  .seg span { position: relative; z-index: 1; padding: 7px 16px; font-size: 13px; border-radius: 9px; cursor: pointer; color: var(--muted); }
+  .seg span.act { background: var(--panel); color: var(--text); box-shadow: var(--shadow); font-weight: 600; }
+  .lib { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .thumb { border-radius: 12px; background: var(--panel); border: 2px solid var(--line); overflow: hidden; cursor: pointer; animation: pop .45s cubic-bezier(.2,.8,.2,1) both; }
+  .thumb:nth-child(2){animation-delay:.05s}.thumb:nth-child(3){animation-delay:.1s}.thumb:nth-child(4){animation-delay:.15s}.thumb:nth-child(5){animation-delay:.2s}.thumb:nth-child(6){animation-delay:.25s}
+  @keyframes pop { from { opacity: 0; transform: scale(.92); } to { opacity: 1; transform: none; } }
+  .thumb:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); transition: transform .2s; }
+  .thumb.sel { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .thumb .img { height: 86px; display: grid; place-items: center; font-size: 30px; }
+  .thumb .cap { padding: 7px 9px; font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+  .g1 { background: linear-gradient(135deg,#fde68a,#f472b6,#818cf8); background-size: 200% 200%; animation: shimmer 3s ease infinite; }
+  .g2 { background: linear-gradient(135deg,#a7f3d0,#38bdf8); background-size: 200% 200%; animation: shimmer 4s ease infinite; }
+  .g3 { background: #111827; color: #34d399; font-family: ui-monospace, Menlo, monospace; font-size: 10px !important; white-space: pre; line-height: 1.1; }
+  .g4 { background: repeating-conic-gradient(#f87171 0 25%, #fbbf24 0 50%) 0 0/20px 20px; }
+  @keyframes shimmer { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+  .drop { border: 2px dashed var(--line); border-radius: 12px; display: grid; place-items: center; text-align: center; font-size: 12px; color: var(--muted); padding: 10px; }
+  .drop b { color: var(--accent-text); }
+  .detected { margin-top: 14px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 0 #22c55e88; animation: ping 1.8s infinite; }
+  @keyframes ping { 70% { box-shadow: 0 0 0 8px #22c55e00; } 100% { box-shadow: 0 0 0 0 #22c55e00; } }
+
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; box-shadow: var(--shadow); }
+  .term { border-radius: 10px; background: #0b0d12; color: #e5e7eb; font-family: ui-monospace, Menlo, monospace; font-size: 12px; overflow: hidden; }
+  .term .bar { display: flex; gap: 6px; padding: 8px 10px; background: #1a1d26; }
+  .term .bar i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .term .body { padding: 12px; min-height: 210px; }
+  .art { height: 110px; border-radius: 6px; margin-bottom: 10px; animation: shimmer 3s ease infinite; background: linear-gradient(135deg,#fde68a,#f472b6,#818cf8); background-size: 200% 200%; display: grid; place-items: center; font-size: 40px; }
+  .typed { overflow: hidden; white-space: nowrap; width: 0; animation: type 2.2s steps(30) 1s forwards; }
+  @keyframes type { to { width: 30ch; } }
+  .caret { display: inline-block; width: 7px; height: 13px; vertical-align: -2px; background: #34d399; animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .opts { margin-top: 14px; font-size: 13px; }
+  .opts .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+  .opts select { font: inherit; font-size: 12px; padding: 5px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text); }
+  .toggle { width: 36px; height: 20px; border-radius: 999px; position: relative; background: var(--accent); }
+  .toggle::after { content: ""; position: absolute; top: 3px; left: 19px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+  .warn { margin-top: 10px; font-size: 12px; padding: 9px 11px; border-radius: 10px; background: #fef3c7; color: #92400e; }
+  .dark .warn { background: #422006; color: #fde68a; }
+
+  /* --- Get art guide --- */
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-size: 13px; animation: pop .45s both; }
+  .step:nth-child(2){animation-delay:.08s}.step:nth-child(3){animation-delay:.16s}
+  .step .n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 12px; margin-right: 6px; }
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+  .col h4 { margin: 0 0 4px; font-size: 14px; }
+  .folder { font-family: ui-monospace, Menlo, monospace; font-size: 11px; padding: 6px 9px; border-radius: 8px; background: var(--hover); display: flex; justify-content: space-between; align-items: center; margin: 6px 0 10px; }
+  .folder span:last-child { color: var(--accent-text); cursor: pointer; }
+  .site { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; font-size: 12px; color: var(--muted); text-decoration: none; }
+  .site b { display: flex; justify-content: space-between; color: var(--text); font-size: 13px; margin-bottom: 2px; }
+  .site:hover { border-color: var(--accent); transform: translateX(4px); transition: transform .2s; }
+  .site:hover b span { transform: translate(2px,-2px); }
+  .site b span { transition: transform .2s; color: var(--accent-text); }
+  .tip { font-size: 12px; color: var(--muted); margin-top: 6px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Startup art screen</h1>
+  <p class="sub">Switch between the <b>My art</b> and <b>Get art</b> tabs at the top right. In My art, click a thumbnail to select it, which updates the preview. The ☾ button at the bottom left toggles dark mode.</p>
+
+  <div class="app" id="app">
+    <div class="side">
+      <div class="brand"><i></i>zsh wizard</div>
+      <div class="nav"><span class="ico">⧉</span>Plugins</div>
+      <div class="nav act"><span class="ico">✦</span>Startup art</div>
+      <div class="nav"><span class="ico">❯</span>Prompt theme</div>
+      <div class="nav"><span class="ico">⇢</span>PATH</div>
+      <div class="nav"><span class="ico">≡</span>Aliases</div>
+      <div class="nav"><span class="ico">$</span>Environment</div>
+      <div class="nav"><span class="ico">↺</span>Backups</div>
+      <div class="spacer"></div>
+      <div class="mode" onclick="document.getElementById('app').classList.toggle('dark')">☀ / ☾ Appearance</div>
+    </div>
+
+    <div class="main">
+      <div class="top">
+        <h2>Startup art</h2>
+        <div class="tabs">
+          <span class="tab act" onclick="show('mine',this)">My art</span>
+          <span class="tab" onclick="show('get',this)">Get art ✦ guide</span>
+        </div>
+      </div>
+
+      <!-- ===== MY ART ===== -->
+      <div class="view show" id="mine">
+        <div class="split">
+          <div>
+            <div class="seg"><span class="act">GIF · 3</span><span>Image · 1</span><span>Text art · 2</span><span>None</span></div>
+            <div class="lib" onclick="const t=event.target.closest('.thumb');if(t){document.querySelectorAll('.thumb').forEach(x=>x.classList.remove('sel'));t.classList.add('sel')}">
+              <div class="thumb sel"><div class="img g1">🌈</div><div class="cap"><span>rainbow-cat.gif</span><span>✓</span></div></div>
+              <div class="thumb"><div class="img g2">🌊</div><div class="cap"><span>waves.gif</span><span></span></div></div>
+              <div class="thumb"><div class="img g4">👾</div><div class="cap"><span>pixel-ship.gif</span><span></span></div></div>
+              <div class="drop"><div>Drop a file here<br>or <b>browse Giphy</b></div></div>
+            </div>
+            <div class="detected"><span class="dot"></span>Watching <code>~/.zsh-wizard/art/gifs/</code>. New files appear here automatically.</div>
+          </div>
+
+          <div class="panel">
+            <div class="term">
+              <div class="bar"><i style="background:#f87171"></i><i style="background:#fbbf24"></i><i style="background:#4ade80"></i></div>
+              <div class="body">
+                <div class="art">🌈</div>
+                <div>Last login: Sat Dec 6 on ttys001</div>
+                <div style="display:flex"><span style="color:#34d399">❯&nbsp;</span><span class="typed">git status</span><span class="caret"></span></div>
+              </div>
+            </div>
+            <div class="opts">
+              <div class="row"><span>Show startup art</span><span class="toggle"></span></div>
+              <div class="row"><span>When it plays</span><select><option>New terminal windows only</option><option>Every shell</option><option>Once a day</option></select></div>
+              <div class="row"><span>Skip in editors and SSH</span><span class="toggle"></span></div>
+              <div class="row"><span>Size</span><select><option>Medium (40 cols)</option><option>Small</option><option>Full width</option></select></div>
+            </div>
+            <div class="warn">⚠ Your terminal (Apple Terminal) can't play GIFs. It will show a colored still frame instead. Animated GIFs need iTerm2, WezTerm or kitty.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== GET ART GUIDE ===== -->
+      <div class="view" id="get">
+        <div class="steps">
+          <div class="step"><span class="n">1</span><b>Find something you like</b><br><span style="color:var(--muted)">Use one of the sites below, or search Giphy right inside the wizard.</span></div>
+          <div class="step"><span class="n">2</span><b>Save it to the right folder</b><br><span style="color:var(--muted)">Each type has its own folder. Click <i>Copy path</i> to paste it into your browser's "Save as" dialog.</span></div>
+          <div class="step"><span class="n">3</span><b>It shows up in My art</b><br><span style="color:var(--muted)">The wizard picks up new files automatically. Select one and save.</span></div>
+        </div>
+        <div class="cols">
+          <div class="col">
+            <h4>🎞 Animated GIFs</h4>
+            <div class="folder"><span>~/.zsh-wizard/art/gifs/</span><span>Copy path</span></div>
+            <a class="site"><b>Giphy <span>↗</span></b>Huge GIF library. Also searchable inside the wizard.</a>
+            <a class="site"><b>Tenor <span>↗</span></b>Reactions and loops.</a>
+            <a class="site"><b>Pixilart <span>↗</span></b>Pixel-art animations by the community.</a>
+            <div class="tip">Tip: small, looping GIFs (under 2 MB, roughly square) look best.</div>
+          </div>
+          <div class="col">
+            <h4>🖼 Images and pixel art</h4>
+            <div class="folder"><span>~/.zsh-wizard/art/images/</span><span>Copy path</span></div>
+            <a class="site"><b>OpenGameArt <span>↗</span></b>Free pixel-art sprites with clear licences.</a>
+            <a class="site"><b>itch.io: free game assets <span>↗</span></b>Pixel-art packs, many free.</a>
+            <a class="site"><b>Lospec <span>↗</span></b>Pixel-art palettes and tutorials.</a>
+            <div class="tip">PNG or JPG. In terminals without image support, it is drawn with colored blocks.</div>
+          </div>
+          <div class="col">
+            <h4>🔤 Text and ASCII art</h4>
+            <div class="folder"><span>~/.zsh-wizard/art/text/</span><span>Copy path</span></div>
+            <a class="site"><b>TAAG: Text to ASCII Art Generator <span>↗</span></b>Type your name and pick a big banner font.</a>
+            <a class="site"><b>ASCII Art Archive <span>↗</span></b>Thousands of ready-made ASCII pictures.</a>
+            <a class="site"><b>Built-in generator <span>✦</span></b>Type text here and choose a font, with no website needed.</a>
+            <div class="tip">Save as a <code>.txt</code> file. Works in every terminal.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+function show(id, el) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('show'));
+  document.getElementById(id).classList.add('show');
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('act'));
+  el.classList.add('act');
+}
+</script>
+</body>
+</html>

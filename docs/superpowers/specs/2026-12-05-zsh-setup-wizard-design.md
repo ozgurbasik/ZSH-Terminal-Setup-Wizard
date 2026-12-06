@@ -474,6 +474,132 @@ machines.
 - `setup.sh` exports embed enabled `plugins/my/` plugins and the list of
   community plugins (re-cloned on the target), and recreate the links there.
 
+### 8.13 Visual design, motion and existing setups (revision 2026-12-06)
+
+Added after the first release. Users found the Plan 1 UI plain, and with an
+existing setup they couldn't reach plugins, startup art or the prompt theme.
+Mockups were approved in the visual companion and are kept in
+`docs/superpowers/mockups/` as the visual reference for implementation.
+
+**Existing setups first.** The Plugins, Startup art and Prompt theme screens
+work from what the parser finds in the current `.zshrc`:
+`plugins=(…)`, `ZSH_THEME`, the `oh-my-posh init` line, and an existing art or
+`chafa` line. None of them needs the wizard block or the setup checklist to
+have run. Unrecognised items are shown read-only, never hidden.
+
+**Visual style: "Soft Light" with a dark mode.**
+
+- The light theme is airy: white panels on `#f7f7fb`, soft shadows, and indigo
+  accents (`#6366f1`). The dark theme keeps the same layout with deep grey
+  panels (`#0f1117` / `#171a23`) and softer indigo (`#818cf8`).
+- All colors are CSS custom properties, and dark mode swaps the token set on
+  the root element.
+- **Appearance switch** at the bottom of the sidebar: the sun knob rolls into
+  a crescent moon and stars fade in, while the whole UI cross-fades (about
+  0.45 s).
+- On the first visit, the theme follows `prefers-color-scheme`. After that,
+  the choice is stored in `localStorage`.
+- Sidebar navigation has an icon per screen. The active item has a tinted
+  background.
+- The order is Plugins, Startup art, Prompt theme, PATH, Aliases,
+  Environment, Backups, then later Setup, Claude and Export.
+
+**Motion and micro-animations.**
+
+- Cards and list items fade and rise in with a short stagger (about 60 ms
+  each).
+- Cards lift and get an accent glow on hover. Sidebar items nudge right on
+  hover.
+- Toggles spring (overshoot easing).
+- Screens cross-fade on navigation.
+- Detail drawers slide in from the right over a dimmed scrim.
+- "Saved · backup created" is a toast that slides up and auto-hides.
+- Small terminal demos type themselves out with a blinking caret.
+- Loading uses skeleton shimmer, not spinners.
+- Everything is pure CSS transitions and keyframes, with no animation library.
+- `prefers-reduced-motion: reduce` turns off all non-essential motion.
+
+**Plugin marketplace** (extends §8.4).
+
+- **Tabs:**
+  - **Essentials:** a curated list from the catalog file, each with a
+    one-line "what you get".
+  - **Installed:** the user's `plugins=(…)`, in order, with enable/disable
+    toggles and drag to reorder. This tab also lists third-party plugins found
+    in `$ZSH_CUSTOM/plugins`.
+  - **Built-in:** all oh-my-zsh plugins.
+  - **Community:** sorted by GitHub stars (top used) by default, with
+    "recently updated" as an alternative sort.
+  - **My plugins:** `~/.zsh-wizard/plugins/my/`.
+- **Search** filters across all tabs.
+- **Cards:** name, one-line description, badges (`needs fzf`, `community`,
+  star count) and an inline enable toggle. Toggling adds the change to the
+  normal review-diff flow.
+- **"How it works" drawer** opens from a card. It shows:
+  - a short animated demo (curated plugins only)
+  - "What it does"
+  - "How to use it", listing keys and aliases (curated, otherwise taken from
+    the README)
+  - "Install", with the exact clone command for community plugins and the
+    third-party warning
+  - Enable/Disable and "View on GitHub"
+  - the rendered README below that
+- **Star counts** come from a cached snapshot shipped in the catalog, refreshed
+  through the GitHub API on demand, so the list ranks offline and without
+  hitting rate limits.
+
+**Startup art** (extends §8.8).
+
+- **My art:**
+  - A type switch: GIF, Image, Text art or None, each with a count.
+  - A thumbnail library of `~/.zsh-wizard/art/{gifs,images,text}`, re-scanned
+    every few seconds while the screen is open, so newly saved files appear on
+    their own ("Watching …" indicator).
+  - A drop zone for drag-and-drop upload.
+  - A live terminal preview (art, then a prompt that types itself) and the
+    settings from §8.8.
+  - A **terminal compatibility note**: detected from `TERM_PROGRAM` /
+    `TERM` and the tools found, it says what the user's terminal will actually
+    show (animated, still frame, or colored blocks).
+- **Get art guide:**
+  - Three steps: find, save to folder, it appears.
+  - Three columns (GIFs, Images and pixel art, Text and ASCII art), each with
+    its target folder, a **Copy path** button and curated site links:
+    - GIFs: Giphy, Tenor, Pixilart
+    - Images: OpenGameArt, itch.io free assets, Lospec
+    - Text: TAAG text-to-ASCII generator, ASCII Art Archive, plus the
+      built-in banner generator
+  - Format tips for each type.
+- **Links live in the catalog data** (`assets/`), not hard-coded in `web/`, so
+  the "no external URLs in the web bundle" rule still holds. External links
+  open in a new tab with `rel="noopener noreferrer"`.
+
+**Prompt theme editor** (refines §8.7.1). Layout from top to bottom:
+
+1. A gallery strip: current theme plus bundled themes.
+2. The live preview, using real oh-my-posh output when available and an
+   in-browser approximation while dragging.
+3. Three panels:
+   - **Segments:** list with drag-to-reorder, plus an "Add segment" grid.
+   - **Selected segment:** background and text swatches with a custom color
+     picker, shape (Arrow = powerline, Rounded = diamond, Text only = plain),
+     and the template with placeholder insert.
+   - **Theme-wide:** layout (one line, two lines, left + right), prompt
+     symbol, and Nerd Font check.
+
+Clicking a segment in the preview selects it, and edits animate in the
+preview. Import, Export, Undo and "Review & save" sit in the header.
+
+**Build order** (replaces the roadmap in Plan 1):
+
+1. **Plan 2:** UI redesign (design tokens, dark mode, motion, app shell), plus
+   the two parked Plan 1 security fixes.
+2. **Plan 3:** Plugin marketplace.
+3. **Plan 4:** Startup art and the Get art guide.
+4. **Plan 5:** Prompt theme editor.
+5. **Then:** setup checklist and installers, Claude Code, and `setup.sh`
+   export.
+
 ## 9. Files the tool writes on the user's machine
 
 | Path | What |
@@ -510,6 +636,6 @@ similar), each credited. The Giphy search covers everything else.
   `.zshrc` samples (oh-my-zsh default template, conda, nvm, Homebrew shellenv,
   conditionals).
 - How `sudo` passwords are collected (§5), as long as they're never stored.
-- UI layout and visual design.
+- UI layout details within the visual direction fixed in §8.13.
 - Text-art font library.
 - Project name and license.
