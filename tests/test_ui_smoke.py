@@ -67,7 +67,7 @@ def dom(server, tmp_path, screen=""):
 
 
 def test_path_screen_renders(server, tmp_path):
-    out = dom(server, tmp_path)
+    out = dom(server, tmp_path, "path")
     assert "Graph Engine" in out
     assert "missing folder" in out
     assert "uses a variable — can't check" in out
@@ -98,15 +98,17 @@ def test_other_screen_line_numbers_are_one_based(server, tmp_path):
     assert "Lines 2–2" not in out
 
 
-def test_unknown_hash_falls_back_to_path_screen(server, tmp_path):
+def test_unknown_hash_falls_back_to_plugins_screen(server, tmp_path):
     out = dom(server, tmp_path, "no-such-screen")
-    assert "Resulting order" in out and "Graph Engine" in out
+    assert "Search all plugins" in out
 
 
-def test_plugins_screen_shows_detected_plugins(server, tmp_path):
+def test_plugins_marketplace_renders(server, tmp_path):
     out = dom(server, tmp_path, "plugins")
-    assert "zsh-syntax-highlighting" in out and "third-party" in out
-    assert "marketplace is coming" in out
+    assert "Essentials" in out and "Community" in out and "My plugins" in out
+    assert "zsh-autosuggestions" in out and "★ 36k" in out
+    assert 'role="switch"' in out
+    assert "oh-my-zsh wasn't found" in out  # the smoke home has no oh-my-zsh
 
 
 def test_theme_screen_shows_omp_config(server, tmp_path):
@@ -122,7 +124,7 @@ def test_art_screen_shows_folders_and_detected_line(server, tmp_path):
 
 
 def test_sidebar_has_sections_and_appearance_switch(server, tmp_path):
-    out = dom(server, tmp_path)
+    out = dom(server, tmp_path, "path")
     assert "Look &amp; feel" in out and "Shell config" in out
     assert 'class="appearance"' in out
     assert 'data-theme="' in out

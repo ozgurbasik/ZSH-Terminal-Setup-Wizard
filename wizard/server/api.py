@@ -315,14 +315,18 @@ def build_router(
                     "zsh": display_path(omz.zsh) if omz.zsh else None,
                     "custom": display_path(omz.custom) if omz.custom else None},
             "enabled": list(p.plugins.names) if p.plugins else None,
-            "catalog": catalog["plugins"],
+            "catalog": [dict(c, url=f"https://github.com/{c['repo']}") if c.get("repo") else c
+                        for c in catalog["plugins"]],
             "stars_snapshot": catalog.get("stars_snapshot"),
             "builtin": inv.builtin,
-            "custom": inv.custom,
+            "custom": [dict(c, url=f"https://github.com/{c['repo']}" if c.get("repo") else None)
+                       for c in inv.custom],
             "my": inv.my,
             "folders": {"my": display_path(paths.plugins_my),
                         "community": display_path(paths.plugins_community)},
             "has_git": which("git") is not None,
+            "missing_tools": sorted({t for c in catalog["plugins"] for t in c.get("needs", [])
+                                     if which(t) is None}),
         }
 
     @router.get("/plugins/readme")
@@ -389,7 +393,8 @@ def build_router(
             return _err(422, str(e))
         except OSError as e:
             return _err(500, f"Install failed: {e.strerror or e}")
-        return {"command": shlex.join(plan["command"]), "dest": display_path(Path(plan["dest"])),
+        return {"name": plan.get("name", args[0]), "command": shlex.join(plan["command"]),
+                "dest": display_path(Path(plan["dest"])),
                 "link": display_path(Path(plan["link"]))}
 
     @router.post("/plugins/uninstall")

@@ -14,7 +14,7 @@ import BackupsScreen from "./screens/BackupsScreen.js";
 
 const SECTIONS = [
   { title: "Look & feel", screens: [
-    { id: "plugins", label: "Plugins", ico: "⧉", comp: PluginsScreen, soon: true },
+    { id: "plugins", label: "Plugins", ico: "⧉", comp: PluginsScreen },
     { id: "art", label: "Startup art", ico: "✦", comp: ArtScreen, soon: true },
     { id: "theme", label: "Prompt theme", ico: "❯", comp: ThemeScreen, soon: true },
   ] },
@@ -27,7 +27,7 @@ const SECTIONS = [
   ] },
 ];
 const SCREENS = SECTIONS.flatMap((s) => s.screens);
-const DEFAULT = "path";
+const DEFAULT = "plugins";
 
 function fromHash() {
   const h = location.hash.slice(1);

@@ -78,13 +78,34 @@ def install(paths: WizardPaths, omz: OmzDirs, name: str, repo: str, builtin: set
             msg = (r.stderr or r.stdout or "").strip().splitlines()
             raise InstallError("git clone failed: " + (msg[-1] if msg else f"exit {r.returncode}"))
         if not loadable(dest, name):
-            shutil.rmtree(dest, ignore_errors=True)
-            raise InstallError(
-                f"This repository has no {name}.plugin.zsh, so oh-my-zsh can't load it directly. "
-                "It needs manual setup: see its README.")
+            real = _single_plugin_name(dest)
+            if real is None:
+                shutil.rmtree(dest, ignore_errors=True)
+                raise InstallError(
+                    f"This repository has no {name}.plugin.zsh, so oh-my-zsh can't load it directly. "
+                    "It needs manual setup: see its README.")
+            # e.g. repo "zsh-foo" ships "foo.plugin.zsh": oh-my-zsh needs the folder named "foo".
+            try:
+                renamed = plan_install(paths, omz, real, repo, builtin)
+            except InstallError:
+                shutil.rmtree(dest, ignore_errors=True)
+                raise
+            if os.path.lexists(renamed["dest"]):
+                shutil.rmtree(dest, ignore_errors=True)
+                raise InstallError(f"{renamed['dest']} already exists. Remove it and try again.")
+            os.rename(dest, renamed["dest"])
+            plan = dict(renamed, command=plan["command"])
+            dest, link, name = Path(plan["dest"]), Path(plan["link"]), real
     link.parent.mkdir(parents=True, exist_ok=True)
     os.symlink(dest, link)
-    return plan
+    return dict(plan, name=name)
+
+
+def _single_plugin_name(d: Path):
+    found = sorted(p.name[: -len(".plugin.zsh")] for p in d.glob("*.plugin.zsh") if p.is_file())
+    if len(found) == 1 and valid_name(found[0]):
+        return found[0]
+    return None
 
 
 def uninstall(paths: WizardPaths, omz: OmzDirs, name: str, enabled: List[str]) -> None:

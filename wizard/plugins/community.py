@@ -51,7 +51,8 @@ def parse_awesome(md: str) -> List[Dict[str, str]]:
         if not valid_repo(repo) or repo.lower() in seen:
             continue
         seen.add(repo.lower())
-        out.append({"name": m.group(1).strip(), "repo": repo, "description": _plain(m.group(4))[:300]})
+        out.append({"name": m.group(1).strip(), "repo": repo, "url": f"https://github.com/{repo}",
+                    "description": _plain(m.group(4))[:300]})
     return out
 
 

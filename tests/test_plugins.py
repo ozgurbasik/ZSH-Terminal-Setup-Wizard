@@ -49,9 +49,9 @@ def omz_tree(home: Path):
 
 
 class FakeGit:
-    def __init__(self, ok=True, plugin_file=True):
+    def __init__(self, ok=True, plugin_file=True, file_name=None):
         self.calls = []
-        self.ok, self.plugin_file = ok, plugin_file
+        self.ok, self.plugin_file, self.file_name = ok, plugin_file, file_name
 
     def __call__(self, args):
         self.calls.append(args)
@@ -60,7 +60,7 @@ class FakeGit:
             dest.mkdir(parents=True)
             name = dest.name
             if self.plugin_file:
-                (dest / f"{name}.plugin.zsh").write_text("")
+                (dest / f"{self.file_name or name}.plugin.zsh").write_text("")
             return subprocess.CompletedProcess(args, 0, "", "")
         return subprocess.CompletedProcess(args, 128, "", "fatal: repository not found\n")
 
@@ -91,7 +91,8 @@ def post(c, url, body):
 
 def test_parse_awesome_only_plugins_section_dedup_and_validated():
     items = parse_awesome(AWESOME)
-    assert items == [{"name": "zsh-foo", "repo": "alice/zsh-foo", "description": "Does foo with bar."}]
+    assert items == [{"name": "zsh-foo", "repo": "alice/zsh-foo", "url": "https://github.com/alice/zsh-foo",
+                      "description": "Does foo with bar."}]
 
 
 def test_summary_from_readme_skips_headings_and_badges():
@@ -306,3 +307,21 @@ def test_catalog_entries_are_valid():
         if p["source"] == "community":
             assert valid_repo(p["repo"]) and isinstance(p["stars"], int)
         assert p["summary"] and isinstance(p.get("how", []), list)
+
+
+def test_install_uses_real_plugin_name_from_repo(tmp_path):
+    c, wp = make(tmp_path, git=FakeGit(file_name="foo"))
+    r = post(c, "/api/plugins/install", {"name": "zsh-foo", "repo": "alice/zsh-foo"})
+    assert r.status_code == 200, r.text
+    assert r.json()["name"] == "foo"
+    assert (wp.plugins_community / "foo" / "foo.plugin.zsh").is_file()
+    assert not (wp.plugins_community / "zsh-foo").exists()
+    assert (tmp_path / ".oh-my-zsh/custom/plugins/foo").is_symlink()
+
+
+def test_overview_has_server_built_urls(tmp_path):
+    c, _ = make(tmp_path)
+    r = get(c, "/api/plugins").json()
+    cat = [p for p in r["catalog"] if p["name"] == "zsh-autosuggestions"][0]
+    assert cat["url"] == "https://github.com/zsh-users/zsh-autosuggestions"
+    assert r["custom"][0]["url"] == "https://github.com/zsh-users/zsh-autosuggestions"
