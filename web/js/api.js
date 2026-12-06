@@ -93,3 +93,9 @@ export const loadTheme = (id) => call("GET", "/api/theme/load?" + q({ id }));
 export const renderTheme = (body, width) => call("POST", "/api/theme/render", { theme: body, width });
 export const saveTheme = (body) => call("POST", "/api/theme/save", body);
 export const deleteTheme = (id) => call("POST", "/api/theme/delete", { id });
+
+// Setup checklist
+export const setup = () => call("GET", "/api/setup");
+export const setupPlan = (ids) => call("POST", "/api/setup/plan", { ids });
+export const setupInstall = (body) => call("POST", "/api/setup/install", body);
+export const setupJob = (id, since) => call("GET", `/api/setup/job/${encodeURIComponent(id)}?` + q({ since: since || 0 }));
