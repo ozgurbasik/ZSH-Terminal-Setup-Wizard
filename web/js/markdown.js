@@ -22,7 +22,7 @@ function inline(text) {
 }
 
 export function renderMarkdown(md) {
-  const lines = (md || "").replace(/\r\n?/g, "\n").split("\n");
+  const lines = (md || "").replace(/\u0000/g, "").replace(/\r\n?/g, "\n").split("\n");
   const out = [];
   let para = [], list = null, code = null;
   const flushPara = () => { if (para.length) { out.push(`<p>${inline(para.join(" "))}</p>`); para = []; } };
