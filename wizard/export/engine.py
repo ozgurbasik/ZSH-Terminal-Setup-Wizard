@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 from typing import Callable, Dict, List, Mapping, Optional
@@ -23,12 +24,26 @@ from wizard.plugins import install as plugin_install
 from wizard.plugins.inventory import omz_dirs, scan
 from wizard.storage import (SECRETS_LABEL, VerifyError, create_backup, default_zsh_check, file_hash,
                             read_secret_names, safe_save, write_secrets)
-from wizard.zshrc.editor import ChangeError, apply_changes
+from wizard.zshrc.editor import ChangeError, _dq, _sq, apply_changes
 from wizard.zshrc.locate import default_zsh_probe, locate_zshrc
 from wizard.zshrc.masking import masked_diff
 from wizard.zshrc.parser import parse
 
 ART_SUBDIRS = ("gifs", "images", "text")
+ABS_MODES = ("comment", "skip", "add")
+FOLDERS_HEAD = "# zsh-wizard folders (your themes, art and plugins live here):"
+NOT_HERE = "# [zsh-wizard: not found on this machine: {}] "
+_URL_RE = re.compile(r"[A-Za-z][\w+.-]*://\S*")
+_ABS_RE = re.compile(r"(?<![\w$}~.])/[^\s'\":;|&()<>`]+")
+
+
+def missing_abs(value: str) -> List[str]:
+    """Absolute paths in a value (outside $HOME, URLs ignored) that don't exist here."""
+    out = []
+    for m in _ABS_RE.finditer(_URL_RE.sub(" ", value)):
+        if m.group(0) not in out and not Path(m.group(0)).exists():
+            out.append(m.group(0))
+    return out
 
 
 def expand(value: str, home: Path) -> str:
@@ -52,7 +67,10 @@ class Target:
                  home: Optional[Path] = None, env: Optional[Mapping[str, str]] = None,
                  paths: Optional[WizardPaths] = None, zsh_probe: Callable = default_zsh_probe,
                  zsh_check: Callable = default_zsh_check, git: Optional[Callable] = None,
-                 trust_scripts: bool = False, include_my_plugins: bool = True) -> None:
+                 trust_scripts: bool = False, include_my_plugins: bool = True, abs_paths: str = "comment") -> None:
+        if abs_paths not in ABS_MODES:
+            raise ValueError(f"abs_paths must be one of {ABS_MODES}")
+        self.abs_mode = abs_paths
         self.m = manifest
         self.files = files_dir
         self.assets = assets_dir
@@ -74,12 +92,44 @@ class Target:
         self.secret_names = set(read_secret_names(self.paths))
         self.lines: List[str] = []
         self.kept: List[str] = []
+        self.not_here: List[Dict[str, object]] = []  # entries pointing at absolute paths missing here
+
+    def _home_var(self, p: Path) -> str:
+        try:
+            return "$HOME/" + p.relative_to(self.home).as_posix()
+        except ValueError:
+            return str(p)
+
+    def folder_note(self) -> List[str]:
+        """Comment lines saying where the wizard keeps things (added once)."""
+        if FOLDERS_HEAD.encode() in self.data:
+            return []
+        pp = self.paths
+        rows = [("prompt themes", self._home_var(pp.themes)),
+                ("startup art", self._home_var(pp.root / "art") + "/{gifs,images,text}"),
+                ("own plugins", self._home_var(pp.plugins_my)),
+                ("scripts", self._home_var(pp.scripts)),
+                ("secrets", self._home_var(pp.secrets_file))]
+        return [FOLDERS_HEAD] + [f"#   {k:<14}{v}" for k, v in rows]
+
+    def _not_here(self, kind: str, name: str, value: str, line: str, missing: List[str]) -> Optional[str]:
+        """Record an entry that points at missing absolute paths; return its comment line, if any."""
+        item = {"kind": kind, "name": name, "value": value, "missing": missing, "new": True}
+        self.not_here.append(item)
+        if self.abs_mode != "comment":
+            return None
+        text = NOT_HERE.format(", ".join(missing)) + line
+        if text.encode() in self.data:  # commented out by an earlier run
+            item["new"] = False
+            return None
+        return text
 
     # --- .zshrc ops ------------------------------------------------------------------
 
     def ops(self, secrets: Mapping[str, str]) -> List[dict]:
-        self.lines, self.kept = [], []
+        self.lines, self.kept, self.not_here = [], [], []
         p, m, out = self.parsed, self.m, []
+        notes: List[str] = []
         cur = list(p.plugins.names) if p.plugins else []
         if m["plugins"]:
             want = list(m["plugins"]) if self.replace else cur + [n for n in m["plugins"] if n not in cur]
@@ -96,6 +146,19 @@ class Target:
         have = {e.value for e in p.path_entries}
         want_vals = [e["value"] for e in m["path"]]
         add_p = [e for e in m["path"] if e["value"] not in have and expand(e["value"], self.home) not in have]
+        if self.abs_mode != "add":
+            keep_p = []
+            for e in add_p:
+                miss = missing_abs(e["value"]) if e["value"].startswith("/") else []
+                if not miss:
+                    keep_p.append(e)
+                    continue
+                line = ("export PATH=" + _dq("$PATH:" + e["value"]) if e["position"] == "append"
+                        else "export PATH=" + _dq(e["value"] + ":$PATH"))
+                note = self._not_here("PATH", e["value"], e["value"], line, miss)
+                if note:
+                    notes.append(note)
+            add_p = keep_p
         for e in add_p:
             out.append({"op": "path.add", "value": e["value"], "position": e["position"]})
         if add_p:
@@ -115,6 +178,14 @@ class Target:
 
         cur_alias = {a.name: a.value for a in p.aliases}
         changed = [n for n, v in m["aliases"].items() if cur_alias.get(n) != v]
+        if self.abs_mode != "add":
+            for n in list(changed):
+                miss = missing_abs(m["aliases"][n])
+                if miss:
+                    changed.remove(n)
+                    note = self._not_here("alias", n, m["aliases"][n], f"alias {n}={_sq(m['aliases'][n])}", miss)
+                    if note:
+                        notes.append(note)
         out += [{"op": "alias.set", "name": n, "value": m["aliases"][n]} for n in changed]
         if changed:
             self.lines.append("aliases: set " + ", ".join(changed))
@@ -128,6 +199,14 @@ class Target:
 
         cur_env = {v.name: v.value for v in p.env_vars if not v.is_secret}
         changed = [n for n, v in m["env"].items() if cur_env.get(n) != v]
+        if self.abs_mode != "add":
+            for n in list(changed):
+                miss = missing_abs(m["env"][n])
+                if miss:
+                    changed.remove(n)
+                    note = self._not_here("variable", n, m["env"][n], f"export {n}={_dq(m['env'][n])}", miss)
+                    if note:
+                        notes.append(note)
         out += [{"op": "env.set", "name": n, "value": m["env"][n]} for n in changed]
         if changed:
             self.lines.append("environment: set " + ", ".join(changed))
@@ -152,6 +231,17 @@ class Target:
         if m["startup_art"] and not p.art_lines:
             out.append({"op": "startup_art.on", "replace": []})
             self.lines.append("startup art: turn on (" + (", ".join(m["startup_art"]["files"]) or "random") + ")")
+
+        listed = [x for x in self.not_here if x["new"]]
+        if listed:
+            what = ", ".join(f"{x['name']}" if x["kind"] == "PATH" else f"{x['kind']} {x['name']}" for x in listed)
+            self.lines.append(("not found here, added as comments to fix by hand: " if self.abs_mode == "comment"
+                               else "not found here, left out: ") + what)
+        folders = self.folder_note()
+        if folders:
+            self.lines.append("folders: note where themes, art and plugins live (comment)")
+        if folders or notes:
+            out.insert(0, {"op": "note.add", "lines": folders + notes})
         return out
 
     # --- files -----------------------------------------------------------------------
@@ -197,6 +287,7 @@ class Target:
         return {
             "zshrc": str(self.loc.path), "exists": self.exists, "hash": self.hash,
             "lines": list(self.lines), "files": self._file_lines(), "kept": list(self.kept),
+            "not_here": list(self.not_here), "abs_paths": self.abs_mode,
             "secrets_needed": self.secrets_needed(), "warnings": list(self.m.get("warnings", [])),
             "diff": diff,
         }

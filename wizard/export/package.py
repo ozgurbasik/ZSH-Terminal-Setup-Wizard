@@ -52,7 +52,7 @@ def collect_full(paths: WizardPaths, home: Path, repo_root: Path, zshrc: bytes, 
     themes = []
     if paths.themes.is_dir():
         for f in sorted(paths.themes.iterdir()):
-            if f.is_file() and not f.is_symlink() and _THEME_RE.match(f.name) and f.stat().st_size <= MAX_FILE:
+            if f.is_file() and _THEME_RE.match(f.name) and f.stat().st_size <= MAX_FILE:  # links are followed
                 try:
                     json.loads(f.read_text("utf-8"))
                 except (OSError, ValueError):
@@ -65,18 +65,18 @@ def collect_full(paths: WizardPaths, home: Path, repo_root: Path, zshrc: bytes, 
         names = []
         if d.is_dir():
             for f in sorted(d.iterdir()):
-                if f.is_file() and not f.is_symlink() and _FILE_RE.match(f.name) and f.stat().st_size <= MAX_FILE:
+                if f.is_file() and _FILE_RE.match(f.name) and f.stat().st_size <= MAX_FILE:
                     files[f"files/art/{sub}/{f.name}"] = f.read_bytes()
                     names.append(f.name)
         art[sub] = names
     mine = []
     if paths.plugins_my.is_dir():
         for d in sorted(paths.plugins_my.iterdir()):
-            if not d.is_dir() or d.is_symlink() or not valid_name(d.name):
+            if not d.is_dir() or not valid_name(d.name):
                 continue
-            for f in sorted(d.rglob("*")):
+            for f in build.walk_files(d):
                 rel = f.relative_to(d)
-                if (f.is_file() and not f.is_symlink() and f.stat().st_size <= MAX_MY_FILE and ".git" not in rel.parts
+                if (f.stat().st_size <= MAX_MY_FILE and ".git" not in rel.parts
                         and all(_FILE_RE.match(part) or part.startswith(".") and _FILE_RE.match(part[1:]) for part in rel.parts)):
                     files[f"files/plugins/my/{d.name}/{rel.as_posix()}"] = f.read_bytes()
             mine.append(d.name)

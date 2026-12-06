@@ -989,7 +989,7 @@ def build_router(
         return Response(blob, media_type="application/zip", headers={
             "Content-Disposition": f'attachment; filename="{name}"', "X-Saved-Copy": saved})
 
-    def import_target(import_id: str, replace: bool, include_my: bool):
+    def import_target(import_id: str, replace: bool, include_my: bool, abs_paths: str = "comment"):
         if not re.fullmatch(r"[a-f0-9]{16}", import_id or ""):
             return None, None
         d = imports_dir / import_id
@@ -999,7 +999,8 @@ def build_router(
             return None, None
         t = ExportTarget(manifest, d / "files", repo_root / "assets", replace=replace, home=home, env=env,
                          paths=paths, zsh_probe=zsh_probe, zsh_check=zsh_check, git=git,
-                         include_my_plugins=include_my)
+                         include_my_plugins=include_my,
+                         abs_paths=abs_paths if abs_paths in ("comment", "skip", "add") else "comment")
         return manifest, t
 
     def import_view(import_id: str, manifest: dict, t) -> dict:
@@ -1035,7 +1036,8 @@ def build_router(
     @router.post("/package/plan")
     async def package_plan(request: Request):
         b = await body_of(request) or {}
-        manifest, t = import_target(str(b.get("id", "")), bool(b.get("replace")), bool(b.get("include_my_plugins")))
+        manifest, t = import_target(str(b.get("id", "")), bool(b.get("replace")), bool(b.get("include_my_plugins")),
+                                    str(b.get("abs_paths") or "comment"))
         if t is None:
             return _err(404, "That import has expired. Open the package again.")
         return import_view(b["id"], manifest, t)
@@ -1043,7 +1045,8 @@ def build_router(
     @router.post("/package/apply")
     async def package_apply(request: Request):
         b = await body_of(request) or {}
-        manifest, t = import_target(str(b.get("id", "")), bool(b.get("replace")), bool(b.get("include_my_plugins")))
+        manifest, t = import_target(str(b.get("id", "")), bool(b.get("replace")), bool(b.get("include_my_plugins")),
+                                    str(b.get("abs_paths") or "comment"))
         if t is None:
             return _err(404, "That import has expired. Open the package again.")
         if b.get("hash") != t.hash:

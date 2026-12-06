@@ -16,7 +16,7 @@ export default {
     return {
       packing: false, saved: "", packError: "",
       dragging: false, opening: false, fileName: "", importError: "",
-      view: null, replace: false, includeMy: false, secrets: {}, replanning: false,
+      view: null, replace: false, includeMy: false, absPaths: "comment", secrets: {}, replanning: false,
       applying: false, report: remembered.report, showDiff: false,
     };
   },
@@ -55,7 +55,7 @@ export default {
     onPick(e) { const f = e.target.files[0]; e.target.value = ""; if (f) this.open(f); },
     async open(file) {
       this.opening = true; this.importError = ""; this.view = null; this.report = remembered.report = null;
-      this.fileName = file.name; this.replace = false; this.includeMy = false; this.secrets = {}; this.showDiff = false;
+      this.fileName = file.name; this.replace = false; this.includeMy = false; this.absPaths = "comment"; this.secrets = {}; this.showDiff = false;
       try { this.setView(await api.packageImport(file)); }
       catch (e) { this.importError = e.message; }
       finally { this.opening = false; }
@@ -69,7 +69,7 @@ export default {
     async replan() {
       if (!this.view) return;
       this.replanning = true; this.importError = "";
-      try { this.setView(await api.packagePlan({ id: this.view.id, replace: this.replace, include_my_plugins: this.includeMy })); }
+      try { this.setView(await api.packagePlan({ id: this.view.id, replace: this.replace, include_my_plugins: this.includeMy, abs_paths: this.absPaths })); }
       catch (e) { this.importError = e.message; if (e.status === 404) this.view = null; }
       finally { this.replanning = false; }
     },
@@ -77,7 +77,7 @@ export default {
       this.applying = true; this.importError = "";
       try {
         const r = await api.packageApply({ id: this.view.id, hash: this.plan.hash, replace: this.replace,
-          include_my_plugins: this.includeMy, secrets: this.secrets });
+          include_my_plugins: this.includeMy, abs_paths: this.absPaths, secrets: this.secrets });
         this.report = remembered.report = r;
         this.view = null;  // the server removes the opened package once it is applied
         if (r.state) await reload();
@@ -156,6 +156,15 @@ export default {
         <p v-if="plan.kept.length" class="small muted">Kept, though not in the package: {{ plan.kept.join("; ") }}</p>
         <label class="pkopt"><input type="checkbox" v-model="replace" @change="replan" :disabled="replanning">
           Replace instead of merge: also remove plugins, PATH entries and aliases that aren't in the package</label>
+        <div v-if="plan.not_here.length" class="pkabs">
+          <p class="small"><b>Not found on this machine.</b> These point at folders or files outside your home folder that don't exist here:</p>
+          <ul class="pklist"><li v-for="x in plan.not_here" :key="x.kind + x.name"><span class="mono">{{ x.kind === "PATH" ? "PATH " + x.value : x.kind + " " + x.name + " = " + x.value }}</span></li></ul>
+          <div class="pkradios" role="radiogroup" aria-label="What to do with them">
+            <label><input type="radio" value="comment" v-model="absPaths" @change="replan" :disabled="replanning"> Add as comment lines, to fix by hand</label>
+            <label><input type="radio" value="skip" v-model="absPaths" @change="replan" :disabled="replanning"> Leave them out</label>
+            <label><input type="radio" value="add" v-model="absPaths" @change="replan" :disabled="replanning"> Add them as they are</label>
+          </div>
+        </div>
         <button v-if="diffLines.length" class="small-btn" @click="showDiff = !showDiff">{{ showDiff ? "Hide" : "Show" }} the exact .zshrc changes</button>
         <pre v-if="showDiff" class="diff pkdiff"><span v-for="l in diffLines" :class="'dl ' + l.cls">{{ l.text }}
 </span></pre>
@@ -196,7 +205,7 @@ export default {
       <li>Make a package on this machine:<code class="cmd">./pack.sh</code></li>
       <li>On the other machine, with this folder copied or cloned there, see what it would change:<code class="cmd">./unpack.sh zsh-setup-….zwpkg --dry-run</code></li>
       <li>Apply it. It installs missing programs, asks for secrets and asks before adding own plugins:<code class="cmd">./unpack.sh zsh-setup-….zwpkg</code></li>
-      <li>Options: <code>--yes</code>, <code>--replace</code>, <code>--no-install</code>, <code>--with-my-plugins</code>.</li>
+      <li>Options: <code>--yes</code>, <code>--replace</code>, <code>--no-install</code>, <code>--with-my-plugins</code>, <code>--abs-paths comment|skip|add</code>.</li>
     </ol>
   </section>`,
 };

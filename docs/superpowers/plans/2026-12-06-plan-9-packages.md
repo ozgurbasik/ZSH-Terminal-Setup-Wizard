@@ -59,6 +59,19 @@ the command line. `setup.sh` (Plan 8) stays as it is.
   changes with the exact diff, replace toggle, own-plugins opt-in, secrets,
   missing programs → Setup, apply report.
 
+### Task 6: Links, absolute paths, folder note
+- [x] Packing follows links in the themes, art and own-plugin folders (the
+  files they point to are included; broken links are skipped, link loops are
+  walked once). The package itself still never contains links.
+- [x] PATH entries, variables and aliases with absolute paths (outside $HOME,
+  URLs ignored) that don't exist on this machine: `comment` (default: a
+  `# [zsh-wizard: not found on this machine: …]` line to fix by hand), `skip`,
+  or `add`. A choice on the import screen, `--abs-paths` for `./unpack.sh` and
+  `setup.sh`.
+- [x] A comment in the wizard block lists the wizard's folders (themes, art,
+  own plugins, scripts, secrets); added once. New editor op `note.add` takes
+  comment lines only.
+
 ### Task 6: Tests and docs
 - [x] `tests/test_package.py`: contents and secrets, unsafe paths, links, bad
   manifests, import → plan → apply, 409, CLI pack/unpack on a temp home (with

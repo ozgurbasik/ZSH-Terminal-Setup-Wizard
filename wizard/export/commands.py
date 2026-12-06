@@ -2,6 +2,7 @@
 
     pack   [-o FILE]                       make a .zwpkg of this machine's setup
     unpack FILE [--dry-run] [--yes] [--replace] [--no-install] [--with-my-plugins]
+                [--abs-paths comment|skip|add]
                                            show the differences, then apply them
 """
 
@@ -120,6 +121,9 @@ def cmd_unpack(argv: List[str]) -> int:
     ap.add_argument("--no-install", action="store_true", help="only change config files; install no programs")
     ap.add_argument("--with-my-plugins", action="store_true",
                     help="also add the package's own plugins (shell code) without asking")
+    ap.add_argument("--abs-paths", choices=["comment", "skip", "add"], default="comment",
+                    help="PATH entries, variables and aliases that use absolute paths missing on this machine: "
+                         "add them as comment lines to fix by hand (default), skip them, or add them as they are")
     a = ap.parse_args(argv)
     try:
         data = Path(a.package).read_bytes()
@@ -153,7 +157,7 @@ def cmd_unpack(argv: List[str]) -> int:
             print("Programs: everything is already installed.")
         include_my = a.with_my_plugins
         t = Target(manifest, tmp / "pkg" / "files", REPO / "assets", replace=a.replace, home=home, env=env,
-                   paths=paths, include_my_plugins=include_my or bool(mine))
+                   paths=paths, include_my_plugins=include_my or bool(mine), abs_paths=a.abs_paths)
         try:
             print_plan(t.plan(), a.replace)
         except ChangeError as e:
@@ -174,7 +178,7 @@ def cmd_unpack(argv: List[str]) -> int:
         if missing and not a.no_install:
             failed = install_tools(m, [x for x in missing if x not in unavailable])
         t = Target(manifest, tmp / "pkg" / "files", REPO / "assets", replace=a.replace, home=home, env=env,
-                   paths=paths, include_my_plugins=include_my)
+                   paths=paths, include_my_plugins=include_my, abs_paths=a.abs_paths)
         res = t.apply(ask_secrets(t.secrets_needed()))
         print_report(res)
         if failed:

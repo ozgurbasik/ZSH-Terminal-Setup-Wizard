@@ -1,7 +1,7 @@
 """Runs on the target machine, from inside setup.sh (standard library only).
 
-    python3 -I apply.py <payload dir> plan  [--replace]
-    python3 -I apply.py <payload dir> apply [--replace]
+    python3 -I apply.py <payload dir> plan  [--replace] [--abs-paths=comment|skip|add]
+    python3 -I apply.py <payload dir> apply [--replace] [--abs-paths=comment|skip|add]
 
 plan: prints how this machine differs from the manifest. apply: asks for the
 secrets the setup needs, then makes the changes (see wizard/export/engine.py).
@@ -29,7 +29,9 @@ def main() -> int:
     if manifest.get("format") != 1:
         print("This setup.sh was made by a newer version of the wizard.")
         return 1
-    t = Target(manifest, ROOT / "files", ROOT / "assets", replace="--replace" in sys.argv[3:], trust_scripts=True)
+    mode = next((a.split("=", 1)[1] for a in sys.argv[3:] if a.startswith("--abs-paths=")), "comment")
+    t = Target(manifest, ROOT / "files", ROOT / "assets", replace="--replace" in sys.argv[3:], trust_scripts=True,
+               abs_paths=mode if mode in ("comment", "skip", "add") else "comment")
     if sys.argv[2] == "plan":
         try:
             print_plan(t.plan())

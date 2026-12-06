@@ -245,3 +245,105 @@ def test_cli_unpack_bad_file(tmp_path):
     (tmp_path / "bad.zwpkg").write_bytes(b"nope")
     r = run_cli(tmp_path, "unpack", str(tmp_path / "bad.zwpkg"), "--dry-run")
     assert r.returncode == 1 and "not a zip" in r.stdout
+
+
+# --- links are followed when packing --------------------------------------------------------------
+
+def test_linked_themes_art_and_plugins_are_included(tmp_path):
+    home, wp = source_home(tmp_path)
+    elsewhere = tmp_path / "elsewhere"
+    (elsewhere / "plug").mkdir(parents=True)
+    (elsewhere / "theme.omp.json").write_text(json.dumps(THEME))
+    (elsewhere / "pic.gif").write_bytes(b"GIF89a linked")
+    (elsewhere / "plug" / "linked.plugin.zsh").write_text("alias lk='echo linked'\n")
+    (elsewhere / "plug" / "loop").symlink_to(elsewhere / "plug")  # a link loop is walked once
+    (elsewhere / "extra.zsh").write_text("# extra\n")
+    (wp.themes / "linked.omp.json").symlink_to(elsewhere / "theme.omp.json")
+    wp.art_gifs.mkdir(parents=True, exist_ok=True)
+    (wp.art_gifs / "linked.gif").symlink_to(elsewhere / "pic.gif")
+    (wp.art_gifs / "broken.gif").symlink_to(elsewhere / "missing.gif")
+    wp.plugins_my.mkdir(parents=True, exist_ok=True)
+    (wp.plugins_my / "linked").symlink_to(elsewhere / "plug")
+    (wp.plugins_my / "mixed").mkdir()
+    (wp.plugins_my / "mixed" / "mixed.plugin.zsh").symlink_to(elsewhere / "extra.zsh")
+
+    r = app_for(home, wp).post("/api/package/export", headers=H)
+    z = zipfile.ZipFile(io.BytesIO(r.content))
+    names = set(z.namelist())
+    assert z.read("files/themes/linked.omp.json") == (elsewhere / "theme.omp.json").read_bytes()
+    assert z.read("files/art/gifs/linked.gif") == b"GIF89a linked"
+    assert "files/art/gifs/broken.gif" not in names
+    assert z.read("files/plugins/my/linked/linked.plugin.zsh") == b"alias lk='echo linked'\n"
+    assert z.read("files/plugins/my/mixed/mixed.plugin.zsh") == b"# extra\n"
+    assert not any("/loop/loop/" in n for n in names)
+    m = json.loads(z.read("manifest.json"))
+    assert {"linked", "mixed"} <= set(m["library"]["my_plugins"])
+    # ... and the package opens: the links became ordinary files.
+    open_(tmp_path, r.content)
+
+
+# --- absolute paths that don't exist on the other machine -------------------------------------------
+
+ABS = minimal(path=[{"value": "/opt/zw-nope/bin", "position": "prepend"}, {"value": "/usr/bin", "position": "append"}],
+              aliases={"tool": "/opt/zw-nope/bin/tool --fast", "ok": "ls /usr"},
+              env={"TOOL_HOME": "/opt/zw-nope", "SITE": "https://example.com/a/b"})
+
+
+def apply_abs(tmp_path, mode, name):
+    home, wp = target_home(tmp_path, name)
+    c = app_for(home, wp, zsh_check=zsh_n)
+    d = c.post("/api/package/import", headers=H, content=zip_of({}, ABS)).json()
+    plan = c.post("/api/package/plan", headers=H, json={"id": d["id"], "abs_paths": mode}).json()["plan"]
+    r = c.post("/api/package/apply", headers=H, json={"id": d["id"], "hash": plan["hash"], "abs_paths": mode})
+    assert r.status_code == 200 and r.json()["ok"], r.text
+    return plan, (home / ".zshrc").read_text(), home, wp
+
+
+@pytest.mark.skipif(ZSH is None, reason="zsh not installed")
+def test_missing_absolute_paths_become_comments_by_default(tmp_path):
+    plan, z, home, wp = apply_abs(tmp_path, "comment", "c")
+    assert [x["name"] for x in plan["not_here"]] == ["/opt/zw-nope/bin", "tool", "TOOL_HOME"]
+    assert any(l.startswith("not found here, added as comments") for l in plan["lines"])
+    assert '# [zsh-wizard: not found on this machine: /opt/zw-nope/bin] export PATH="/opt/zw-nope/bin:$PATH"' in z
+    assert "# [zsh-wizard: not found on this machine: /opt/zw-nope/bin/tool] alias tool='/opt/zw-nope/bin/tool --fast'" in z
+    assert '# [zsh-wizard: not found on this machine: /opt/zw-nope] export TOOL_HOME="/opt/zw-nope"' in z
+    # Things that exist here, and URLs, are added normally.
+    assert "alias ok='ls /usr'" in z and 'export SITE="https://example.com/a/b"' in z
+    active = [l for l in z.splitlines() if not l.lstrip().startswith("#")]
+    assert not any("zw-nope" in l for l in active)
+    # Where things live is noted once, and applying again adds nothing twice.
+    assert z.count("# zsh-wizard folders") == 1 and "#   own plugins   $HOME/.zsh-wizard/plugins/my" in z
+    c = app_for(home, wp, zsh_check=zsh_n)
+    d = c.post("/api/package/import", headers=H, content=zip_of({}, ABS)).json()
+    assert not [l for l in d["plan"]["lines"] if l.startswith(("folders", "not found"))]
+    assert d["plan"]["diff"] == ""
+
+
+@pytest.mark.skipif(ZSH is None, reason="zsh not installed")
+def test_missing_absolute_paths_can_be_left_out_or_added(tmp_path):
+    plan, z, _, _ = apply_abs(tmp_path, "skip", "s")
+    assert any(l.startswith("not found here, left out") for l in plan["lines"])
+    assert "zw-nope" not in z and "alias ok='ls /usr'" in z
+    plan, z, _, _ = apply_abs(tmp_path, "add", "a")
+    assert plan["not_here"] == [] and 'export TOOL_HOME="/opt/zw-nope"' in z and "alias tool=" in z
+    assert "not found on this machine" not in z
+
+
+def test_note_op_only_takes_comment_lines():
+    from wizard.zshrc.editor import ChangeError, apply_changes
+    from wizard.zshrc.parser import parse
+    with pytest.raises(ChangeError):
+        apply_changes(parse(b""), [{"op": "note.add", "lines": ["rm -rf ~"]}], Path("/x"))
+    with pytest.raises(ChangeError):
+        apply_changes(parse(b""), [{"op": "note.add", "lines": ["# a\nrm -rf ~"]}], Path("/x"))
+    out = apply_changes(parse(b""), [{"op": "note.add", "lines": ["# hello"]}], Path("/x")).data
+    assert b"# hello" in out
+
+
+@pytest.mark.skipif(ZSH is None, reason="zsh not installed")
+def test_cli_abs_paths_flag(tmp_path):
+    (tmp_path / "abs.zwpkg").write_bytes(zip_of({}, ABS))
+    home, _ = target_home(tmp_path)
+    r = run_cli(home, "unpack", str(tmp_path / "abs.zwpkg"), "--yes", "--no-install", "--abs-paths", "skip")
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert "not found here, left out" in r.stdout and "zw-nope" not in (home / ".zshrc").read_text()

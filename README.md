@@ -95,7 +95,12 @@ computer.
   `--yes`, `--replace`, `--no-install`, `--with-my-plugins`). You see every
   change and the exact `.zshrc` diff first. Secrets are never included, only
   their names, so you're asked for them. Your own plugins are shell code, so
-  they're only added if you say so. Packages from someone else are checked
+  they're only added if you say so. Themes, art and own plugins that are links
+  in your wizard folders are packed as the files they point to. PATH entries,
+  variables and aliases that point at absolute paths missing on the other
+  machine are added as comment lines to fix by hand (or left out, or added as
+  they are: `--abs-paths comment|skip|add`), and `.zshrc` gets a short comment
+  saying where your themes, art and plugins live. Packages from someone else are checked
   strictly before anything is read from them (no paths outside the package,
   no links, size limits, every setting validated).
 - **Light and dark mode** — follows your system setting, with a switch in the
