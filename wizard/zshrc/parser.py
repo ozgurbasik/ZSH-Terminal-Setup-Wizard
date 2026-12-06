@@ -50,7 +50,9 @@ def valid_alias_name(name: str) -> bool:
 
 def is_secret_name(name: str) -> bool:
     up = name.upper()
-    return up.endswith(("_KEY", "_TOKEN", "_SECRET")) or "PASSWORD" in up
+    # Also *_TOKEN_* / *_SECRET_*, e.g. AWS_BEARER_TOKEN_BEDROCK, AWS_SECRET_ACCESS_KEY.
+    return (up.endswith(("_KEY", "_TOKEN", "_SECRET")) or "PASSWORD" in up
+            or "_TOKEN_" in up or "_SECRET_" in up)
 
 
 def _candidate(line: Line) -> bool:

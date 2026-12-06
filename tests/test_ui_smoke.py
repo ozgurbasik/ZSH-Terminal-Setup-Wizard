@@ -103,6 +103,12 @@ def test_unknown_hash_falls_back_to_setup_screen(server, tmp_path):
     assert "Select all missing" in out
 
 
+def test_claude_screen_renders(server, tmp_path):
+    out = dom(server, tmp_path, "claude")
+    assert "How do you connect to Claude?" in out and "Microsoft Foundry" in out and "Amazon Bedrock" in out
+    assert "Common settings" in out and "settings.json" in out
+
+
 def test_setup_checklist_renders(server, tmp_path):
     out = dom(server, tmp_path, "setup")
     assert "Get started" in out and "Prompt &amp; looks" in out and "Handy tools" in out

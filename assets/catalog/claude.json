@@ -1,0 +1,68 @@
+{
+  "note": "Environment variable names are taken from the official Claude Code docs (code.claude.com/docs/en: env-vars, amazon-bedrock, google-vertex-ai, microsoft-foundry, permission-modes). Check them again before changing this file.",
+  "methods": [
+    {
+      "id": "account",
+      "label": "Claude account",
+      "desc": "Pro, Max, Team or Enterprise. Nothing to set here: run claude and log in in the browser the first time.",
+      "set": {},
+      "fields": []
+    },
+    {
+      "id": "api_key",
+      "label": "Anthropic API key",
+      "desc": "Pay per use with a key from the Claude Console. The first time, Claude Code asks you to approve the key.",
+      "set": {},
+      "fields": [
+        {"name": "ANTHROPIC_API_KEY", "label": "API key", "secret": true, "required": true, "placeholder": "sk-ant-…"}
+      ]
+    },
+    {
+      "id": "bedrock",
+      "label": "Amazon Bedrock",
+      "desc": "Uses your AWS credentials (an AWS profile, SSO, access keys or a Bedrock API key).",
+      "set": {"CLAUDE_CODE_USE_BEDROCK": "1"},
+      "fields": [
+        {"name": "AWS_REGION", "label": "AWS region", "placeholder": "us-east-1", "help": "Optional if your AWS profile already sets a region."},
+        {"name": "AWS_PROFILE", "label": "AWS profile", "placeholder": "default", "help": "Optional. The profile from ~/.aws to use, for example an SSO profile."},
+        {"name": "AWS_BEARER_TOKEN_BEDROCK", "label": "Bedrock API key", "secret": true, "help": "Optional. Only if you use an Amazon Bedrock API key instead of AWS credentials."}
+      ],
+      "pins": true
+    },
+    {
+      "id": "vertex",
+      "label": "Google Vertex AI",
+      "desc": "Google Cloud's Agent Platform. Sign in first with gcloud auth application-default login.",
+      "set": {"CLAUDE_CODE_USE_VERTEX": "1"},
+      "fields": [
+        {"name": "ANTHROPIC_VERTEX_PROJECT_ID", "label": "Project ID", "required": true, "placeholder": "my-gcp-project"},
+        {"name": "CLOUD_ML_REGION", "label": "Region", "required": true, "placeholder": "global", "default": "global", "help": "global, a multi-region such as us or eu, or a region such as us-east5."}
+      ],
+      "pins": true
+    },
+    {
+      "id": "foundry",
+      "label": "Microsoft Foundry",
+      "desc": "Claude on Azure. Give the resource name (or the full base URL). Leave the key empty to sign in with az login instead.",
+      "set": {"CLAUDE_CODE_USE_FOUNDRY": "1"},
+      "fields": [
+        {"name": "ANTHROPIC_FOUNDRY_RESOURCE", "label": "Resource name", "placeholder": "my-resource", "one_of": "foundry-endpoint", "help": "Just the name, not a URL."},
+        {"name": "ANTHROPIC_FOUNDRY_BASE_URL", "label": "…or full base URL", "placeholder": "https://my-resource.services.ai.azure.com/anthropic", "one_of": "foundry-endpoint"},
+        {"name": "ANTHROPIC_FOUNDRY_API_KEY", "label": "API key", "secret": true, "help": "Optional. From Endpoints and keys in the Foundry portal."}
+      ],
+      "pins": true
+    }
+  ],
+  "pins": [
+    {"name": "ANTHROPIC_DEFAULT_OPUS_MODEL", "label": "Opus model", "placeholder": "deployment or model ID"},
+    {"name": "ANTHROPIC_DEFAULT_SONNET_MODEL", "label": "Sonnet model", "placeholder": "deployment or model ID"},
+    {"name": "ANTHROPIC_DEFAULT_HAIKU_MODEL", "label": "Haiku model", "placeholder": "deployment or model ID"}
+  ],
+  "permission_modes": [
+    {"id": "default", "label": "Ask first", "desc": "Asks before edits and commands (the normal mode)."},
+    {"id": "acceptEdits", "label": "Accept edits", "desc": "Edits files in your project without asking; still asks before other commands."},
+    {"id": "plan", "label": "Plan first", "desc": "Researches and proposes a plan; nothing is edited until you approve it."},
+    {"id": "auto", "label": "Auto", "desc": "A classifier reviews actions instead of prompting you, where available."}
+  ],
+  "env_deny_rules": ["Read(./.env)", "Read(./.env.*)"]
+}
