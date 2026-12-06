@@ -27,7 +27,8 @@ It runs as a small local web app: nothing is hosted, nothing leaves your
 computer.
 
 <p align="center">
-  <img src="docs/images/screenshot-path.png" alt="The PATH screen of ZSH Terminal Setup Wizard" width="860">
+  <img src="docs/images/screenshot-plugins-light.png" alt="The Plugins screen in light mode" width="430">
+  <img src="docs/images/screenshot-path-dark.png" alt="The PATH screen in dark mode" width="430">
 </p>
 
 ## Features
@@ -51,15 +52,22 @@ computer.
 - **One-click restore** of any earlier backup.
 - **Symlinked dotfiles supported** — edits go to the real file; your link stays
   intact.
+- **Light and dark mode** — follows your system setting, with a switch in the
+  sidebar; smooth, subtle animations that respect "reduce motion".
+- **Your existing setup at a glance** — detected plugins, prompt theme
+  (oh-my-posh or `ZSH_THEME`) and startup-art lines, plus the folders to save
+  your own art in.
 
-**On the roadmap**
+**On the roadmap** (in this order)
 
+- Plugin marketplace: turn plugins on and off, reorder them, and browse
+  essentials, built-in oh-my-zsh plugins and the most-starred community plugins,
+  each with a "how it works" guide
+- Startup art: pick and preview GIFs, images or text-art banners, with a
+  "Get art" guide to good sites and where to save what you download
+- Visual oh-my-posh prompt theme editor with live preview
 - Setup checklist: detect and install zsh, oh-my-zsh, oh-my-posh, Nerd Fonts and
   tools (Homebrew / apt), with every command shown before it runs
-- Plugin browser: built-in oh-my-zsh plugins, community plugins, and your own
-  plugins folder
-- Prompt themes, including a visual oh-my-posh theme editor with live preview
-- Startup art: animated GIFs (with Giphy search), images, or text-art banners
 - Claude Code setup: install, choose how you connect, and manage common settings
 - Export your whole setup as a portable `setup.sh` that recreates it on another
   machine
