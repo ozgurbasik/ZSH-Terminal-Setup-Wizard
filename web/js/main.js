@@ -6,6 +6,7 @@ import AppearanceSwitch from "./components/AppearanceSwitch.js";
 import SetupScreen from "./screens/SetupScreen.js";
 import ClaudeScreen from "./screens/ClaudeScreen.js";
 import ExportScreen from "./screens/ExportScreen.js";
+import PackageScreen from "./screens/PackageScreen.js";
 import PluginsScreen from "./screens/PluginsScreen.js";
 import ArtScreen from "./screens/ArtScreen.js";
 import ThemeScreen from "./screens/ThemeScreen.js";
@@ -33,6 +34,7 @@ const SECTIONS = [
     { id: "backups", label: "Backups", ico: "↺", comp: BackupsScreen },
   ] },
   { title: "Share", screens: [
+    { id: "package", label: "Setup package", ico: "▣", comp: PackageScreen },
     { id: "export", label: "Export setup.sh", ico: "⇩", comp: ExportScreen },
   ] },
 ];

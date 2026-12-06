@@ -9,6 +9,7 @@ export const store = reactive({
   toast: null,
   fatal: null,
   screen: "plugins",
+  setupPick: null,
 });
 
 let toastTimer = null;

@@ -1,4 +1,7 @@
-"""Launcher: ``python -m wizard`` starts the local server and opens the browser."""
+"""Launcher: ``python -m wizard`` starts the local server and opens the browser.
+
+``python -m wizard pack`` / ``python -m wizard unpack FILE`` make and apply setup packages.
+"""
 from __future__ import annotations
 
 import os
@@ -50,6 +53,13 @@ def _open_browser(url: str, wsl: bool) -> None:
 
 
 def main() -> None:
+    import sys
+
+    if len(sys.argv) > 1 and sys.argv[1] in ("pack", "unpack"):
+        from wizard.export.commands import main as package_main  # standard library only, no server
+
+        sys.exit(package_main(sys.argv[1:]))
+
     import uvicorn
 
     from wizard.paths import WizardPaths

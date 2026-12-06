@@ -109,3 +109,10 @@ export const claudeSettingsSave = (changes, base_hash) => call("POST", "/api/cla
 // Export
 export const exportSummary = () => call("GET", "/api/export");
 export const exportScript = () => raw("POST", "/api/export/setup.sh");
+
+// Setup packages (.zwpkg)
+export const packageExport = () => raw("POST", "/api/package/export");
+export const packageImport = (file) =>
+  raw("POST", "/api/package/import", file, { "Content-Type": "application/octet-stream" }).then((r) => r.json());
+export const packagePlan = (body) => call("POST", "/api/package/plan", body);
+export const packageApply = (body) => call("POST", "/api/package/apply", body);

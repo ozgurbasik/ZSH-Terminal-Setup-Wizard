@@ -40,7 +40,7 @@ MODULES = [
     "wizard/plugins/__init__.py", "wizard/plugins/inventory.py", "wizard/plugins/install.py",
     "wizard/art/__init__.py", "wizard/art/library.py", "wizard/art/settings.py",
     "wizard/claude/__init__.py", "wizard/claude/settings.py",
-    "wizard/export/__init__.py", "wizard/export/apply.py",
+    "wizard/export/__init__.py", "wizard/export/engine.py", "wizard/export/cli.py", "wizard/export/apply.py",
 ]
 LARGE = 5 * 1024 * 1024
 MAX_MY_FILE = 256 * 1024
@@ -379,6 +379,7 @@ def payload(repo_root: Path, files: Mapping[str, bytes]) -> str:
             z.writestr(m, (repo_root / m).read_bytes())
         z.writestr("assets/catalog/claude.json", (repo_root / "assets/catalog/claude.json").read_bytes())
         z.writestr("assets/zshrc-template.zsh", (repo_root / "assets/zshrc-template.zsh").read_bytes())
+        z.writestr("assets/" + art_settings.SCRIPT_NAME, (repo_root / "assets" / art_settings.SCRIPT_NAME).read_bytes())
         for name, data in sorted(files.items()):
             z.writestr(name, data)
     b = base64.b64encode(buf.getvalue()).decode("ascii")

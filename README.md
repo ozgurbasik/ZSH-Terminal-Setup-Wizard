@@ -87,6 +87,17 @@ computer.
   the differences first (`--dry-run`), adds to what's already there (or matches
   exactly with `--replace`), backs everything up, and checks the result with
   `zsh -n`. Secrets are never put in the file; it asks for them when it runs.
+- **Setup packages** — move everything to another machine in one `.zwpkg`
+  file: programs, plugins (your own too), PATH, aliases, environment, every
+  prompt theme, the whole art library and Claude settings. Make one on the
+  *Setup package* screen or with `./pack.sh`; open it on the other machine on
+  the same screen (drop the file in) or with `./unpack.sh FILE` (`--dry-run`,
+  `--yes`, `--replace`, `--no-install`, `--with-my-plugins`). You see every
+  change and the exact `.zshrc` diff first. Secrets are never included, only
+  their names, so you're asked for them. Your own plugins are shell code, so
+  they're only added if you say so. Packages from someone else are checked
+  strictly before anything is read from them (no paths outside the package,
+  no links, size limits, every setting validated).
 - **Light and dark mode** — follows your system setting, with a switch in the
   sidebar; smooth, subtle animations that respect "reduce motion".
 - **Prompt theme editor** — a visual editor for oh-my-posh themes. Start from
@@ -162,6 +173,7 @@ browser opens it. Keep the terminal open while you use the wizard; press
 | `~/.zshrc` | Your config. New items go inside a clearly marked `# >>> zsh-wizard >>>` block |
 | `~/.zsh-wizard/config/secrets.zsh` | API keys and tokens (private, `chmod 600`) |
 | `~/.zsh-wizard/backups/` | Timestamped backups |
+| `~/.zsh-wizard/exports/` | Copies of the `setup.sh` files and `.zwpkg` packages you made (private) |
 | `~/.zsh-wizard/` | Everything else the wizard manages (art, themes, plugins, cache) |
 
 ## Development
