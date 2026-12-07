@@ -356,18 +356,8 @@ python3 -m venv .venv
 .venv/bin/python -m pytest
 ```
 
-The tests come in three kinds:
-
-| Kind | Files | What they check |
-|---|---|---|
-| Unit | `test_parser.py`, `test_editor.py`, `test_export_units.py`, `test_core_units.py`, … | Single functions and edge cases: parsing, editing, package checks, the apply engine, the CLI's prompts |
-| Integration | `test_api.py`, `test_package.py`, `test_journeys.py`, … | Whole tasks through the API on temporary home folders. Examples: set up machine A, pack, unpack on machine B, compare; an import while `.zshrc` is edited elsewhere; rollback when `zsh -n` fails; `setup.sh` and a package give the same `.zshrc` |
-| User | `test_user_flows.py`, `test_ui_smoke.py` | A person clicking through the real UI in headless Chrome: add an alias and save, restore a backup, install from the checklist, connect Claude, import a package, drop a hostile file |
-
-The user tests drive Chrome with the standard library only (`tests/browser.py`,
-over `--remote-debugging-pipe`), and are skipped when Chrome isn't installed.
-Every test uses a temporary home folder. Nothing is ever installed: the Setup
-screen gets a fake installer that only records the commands.
+The UI smoke tests render every screen in headless Chrome and are skipped
+automatically when Chrome isn't installed.
 
 ```
 wizard/
