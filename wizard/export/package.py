@@ -18,7 +18,7 @@ import re
 import stat
 import zipfile
 from datetime import datetime
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from typing import Any, Dict, List, Mapping, Tuple
 
 from wizard.art import library as art_lib
@@ -108,7 +108,7 @@ def _check_path(name: str) -> str:
         raise PackageError(f"Unsafe path in package: {name!r}")
     if name.endswith("/"):
         return ""
-    parts = PurePosixPath(name).parts
+    parts = tuple(name.split("/"))  # the raw name: PurePosixPath would hide "//" and "." segments
     if any(p in ("", ".", "..") for p in parts):
         raise PackageError(f"Unsafe path in package: {name!r}")
     if name == "manifest.json":
